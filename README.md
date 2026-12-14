@@ -1,0 +1,59 @@
+# Daymark
+
+A free, MIT-licensed calendar and task planner for macOS 14+, iPhone and iPad on iOS 17+. Written in Swift and SwiftUI, with no third-party packages, sign-up or subscription.
+
+<img src="Docs/Agenda.png" alt="Compact month and agenda" width="31%"> <img src="Docs/Week.png" alt="Five-day time grid" width="31%"> <img src="Docs/Month.png" alt="Month view" width="31%">
+
+These screenshots use fictional events on the iPhone Duo simulator. See [Design references](Docs/References.md) for the public UI references.
+
+## Start here
+
+Open [Daymark.xcodeproj](Daymark.xcodeproj) in Xcode. Use **DaymarkMac** with My Mac, or **DaymarkMobile** with an iPhone or iPad simulator. Press ⌘R. To run on a physical iOS device, select a signing team and a unique bundle identifier in Signing & Capabilities. The Mac target signs locally. Distribution requires separate signing and notarization.
+
+Choose **All Calendars → Manage Calendars** to connect Calendars or Reminders. You can also use only the local Personal, Work, Family and Tasks lists. Use the switches to pick visible calendars and save them as a named set. Choose a default calendar and task list at the bottom of the form. Automatic uses the visible writable system default when available, then a visible local destination. Check the destination in the editor before saving.
+
+### Accounts and sync
+
+Daymark uses EventKit. The operating system handles provider authentication, storage and sync. Enable Calendars on the same account on each device. Only data made available to Apple Calendar and Reminders can appear in Daymark.
+
+| Account | Where to connect |
+| --- | --- |
+| iCloud | Enable Calendars or Reminders in Apple Account → iCloud. |
+| Google, Microsoft 365 / Exchange, Outlook.com, Yahoo | Add the account under Internet Accounts on Mac or Calendar Accounts on iPhone and iPad. Turn on Calendars. |
+| CalDAV, including compatible Fastmail and Nextcloud configurations | Add an Other / CalDAV account in system settings using your provider's server details. |
+| Subscribed calendars | In Apple Calendar on Mac, choose File → New Calendar Subscription. On mobile, use Calendar Accounts → Add Account → Other → Add Subscribed Calendar. |
+| Shared, birthday and holiday calendars | Available when the system exposes them. A lock marks a read-only calendar. |
+
+On recent iOS versions Calendar Accounts is in Settings → Apps → Calendar. On older versions look under Settings → Calendar → Accounts. If access was denied, enable full access in Privacy & Security. **Refresh Accounts** asks the system to refresh. Provider availability, sync delays, sharing rights and organization policies still apply.
+
+## Using Daymark
+
+- On Mac use the toolbar or the Navigate menu. The menu bar calendar opens a compact month and agenda. Use ⌘N for an event, ⌘K for a task, ⌘T for today, ⌘F to search and ⌘, to manage calendars. ⌘1 through ⌘7 select Agenda, Day, Week, Month, Quarter, Year and Tasks in order.
+- On iPhone or iPad use the lower-left menu to switch views. Tap the handle below the calendar to toggle a week strip. Swipe horizontally to move through dates. Compact Week shows five days starting on the selected date. Larger screens show a full week.
+- Tap an empty time slot or double-click a month cell to start an event. Drag a timed item to a new slot or drag a month entry to another date. Review the change and choose Save. The editor flags overlaps with visible timed events.
+- Use the plus button for quick entry. Review the parsed fields before adding. Editing the sentence again rebuilds the draft. Try **Lunch tomorrow at 1pm for 45m @ Café**, **Coffee every Tuesday at 10am**, **Interview January 4 from 2 to 3:30pm** or **Remind me to order prints Friday at noon**.
+- Save a reusable template from the editor. Right-click the plus on Mac or use the mobile view menu to start from a template. Meeting URLs in an event's URL, location or notes can be opened from the agenda.
+- The Tasks view includes undated tasks. Completed local tasks can be reopened in Manage Calendars. Use Apple Reminders to reopen completed system reminders.
+- The optional weather section searches for a city and shows up to 14 days of forecast data. [Open-Meteo](https://open-meteo.com/) receives the search and selected city coordinates. The app does not send calendar data or request device location. Review the provider's [terms](https://open-meteo.com/en/terms) before commercial use.
+
+## Data and limitations
+
+Local entries, sets, defaults, templates and optional weather preferences live in the app sandbox under Application Support/Daymark/library.json. Local data stays on that device. A template saved from a connected event creates a local copy of its fields. System events are fetched into memory for the selected year plus 93 days on either side. Search uses the loaded range and visible calendars. System tasks come from the incomplete reminders list.
+
+Calendar file import handles UTF-8 .ics files up to 5 MB with basic VEVENT dates, titles, locations, notes, URLs and simple daily, weekly, monthly or yearly recurrence. It imports copies into Personal. Reimporting creates duplicates. Review the skipped count. Rules with exceptions, bounded recurrence, duration-only events and unknown time zones are unsupported. Export includes all local events, including hidden ones. It omits tasks, account calendars, attendees, attachments and alarms.
+
+This first release supports simple English quick entry. Local series edits affect the whole series. System event edits target one occurrence. Configure complex recurrence or invitations in the provider's calendar. Local tasks do not repeat and local items have no notification scheduler. System calendar and reminder alerts depend on the provider and OS notification settings. Direct provider sign-in, external task services, native conference creation, scheduling polls, public booking pages, widgets and watch apps are outside this release.
+
+## Development
+
+The Xcode project is checked in. XcodeGen is needed only to regenerate it after changing project.yml or adding files. The dependency-free Swift package runs the calendar logic tests.
+
+```sh
+swift test
+xcodebuild -project Daymark.xcodeproj -scheme DaymarkMac -destination 'platform=macOS' build
+xcodebuild -project Daymark.xcodeproj -scheme DaymarkMobile -destination 'generic/platform=iOS Simulator' build
+```
+
+Add the launch argument `--demo` in Xcode to start with temporary sample data. This mode skips system calendar access and does not persist edits. Quit and remove the argument to resume normal use. To regenerate the original icon assets, run `swift Tools/Icon.swift` from the repository root.
+
+[MIT license](LICENSE)

@@ -1,0 +1,227 @@
+import SwiftUI
+
+struct Editor: View {
+    @Environment(Planner.self) private var plan
+    @Environment(\.dismiss) private var dismiss
+    let edit: Edit
+    @State private var item: Entry
+    @State private var sentence = ""
+    @State private var confirmDelete = false
+    @State private var error: String?
+    @State private var saving = false
+    @State private var templateSaved = false
+    @FocusState private var focused: Bool
+    init(_ edit: Edit) {
+        self.edit = edit
+        _item = State(initialValue: edit.item)
+    }
+    private var new: Bool { edit.original == nil }
+    private var writable: Bool { new || plan.source(edit.item).writable }
+    private var valid: Bool {
+        item.valid && plan.source(item).writable
+            && (item.url.isEmpty || ["http", "https"].contains(URL(string: item.url)?.scheme?.lowercased() ?? "")
+                || item.url == edit.original?.url)
+    }
+    private var zone: TimeZone { item.zone.flatMap(TimeZone.init(identifier:)) ?? .current }
+    private var destinations: [Source] {
+        plan.sources.filter { source in
+            source.task == item.task && (source.writable || source.id == item.calendar)
+                && (new || source.local != item.remote)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if new {
+                    Section {
+                        TextField("Lunch tomorrow at 1pm for 45m @ Café", text: $sentence)
+                            .focused($focused)
+                            .onChange(of: sentence) { _, value in
+                                var seed = edit.item
+                                seed.task = item.task
+                                var parsed = QuickAdd.parse(value, seed: seed)
+                                parsed.calendar =
+                                    parsed.task == item.task ? item.calendar : plan.destination(task: parsed.task)
+                                item = parsed
+                            }
+                    } header: {
+                        Text("Quick entry")
+                    }
+                    Picker("Type", selection: $item.task) {
+                        Text("Event").tag(false)
+                        Text("Task").tag(true)
+                    }.pickerStyle(.segmented).onChange(of: item.task) { _, task in
+                        item.calendar = plan.destination(task: task)
+                        item.frequency = .none
+                        item.undated = false
+                    }
+                }
+                Group {
+                    Section {
+                        TextField("Title", text: $item.title)
+                        TextField("Location", text: $item.location)
+                        Picker(item.task ? "List" : "Calendar", selection: $item.calendar) {
+                            ForEach(destinations) { source in
+                                Text("\(source.title) · \(source.account)").tag(source.id)
+                            }
+                        }
+                    }
+                    Section {
+                        if item.task {
+                            Toggle("Completed", isOn: $item.done)
+                            Toggle("No due date", isOn: $item.undated).onChange(of: item.undated) { _, undated in
+                                if !undated && item.start == .distantPast { item.start = plan.date }
+                                if undated {
+                                    item.alertMinutes = nil
+                                    item.frequency = .none
+                                }
+                            }
+                        }
+                        if !item.undated { timing }
+                        if !item.task && item.end > item.start && !item.allDay {
+                            let conflicts = plan.visible.filter { other in
+                                !other.task && !other.allDay && other.key != item.key
+                                    && other.start < item.end && other.end > item.start
+                            }
+                            if let first = conflicts.first {
+                                Label(
+                                    "Overlaps \(first.title)"
+                                        + (conflicts.count > 1 ? " and \(conflicts.count-1) more" : ""),
+                                    systemImage: "exclamationmark.triangle"
+                                ).foregroundStyle(.orange).font(.caption)
+                            }
+                        }
+                    }
+                    Section {
+                        TextField("URL", text: $item.url)
+                        TextField("Notes", text: $item.notes, axis: .vertical).lineLimit(2...6)
+                    }
+                }.disabled(!writable)
+                if let url = item.link { Link("Open link", destination: url) }
+                if !writable { Text("This calendar is read-only.").foregroundStyle(.secondary) }
+                if let error { Text(error).foregroundStyle(.red) }
+                if valid && !item.undated {
+                    Button(templateSaved ? "Template Saved" : "Save as Template") {
+                        var template = item
+                        template.key = UUID().uuidString
+                        template.remote = false
+                        template.recurring = false
+                        template.done = false
+                        if plan.change({ $0.templates.append(template) }) { templateSaved = true }
+                    }.disabled(templateSaved)
+                }
+                if !new && writable {
+                    Button(item.recurring && !item.task ? "Delete This Occurrence" : "Delete", role: .destructive) {
+                        confirmDelete = true
+                    }.confirmationDialog(
+                        "Delete \(item.title)?", isPresented: $confirmDelete, titleVisibility: .visible
+                    ) {
+                        Button(item.frequency != .none ? "Delete Entire Series" : "Delete", role: .destructive) {
+                            commit(delete: true)
+                        }
+                    }
+                }
+            }.formStyle(.grouped)
+                .navigationTitle(new ? "New \(item.task ? "Task" : "Event")" : item.task ? "Task" : "Event")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(writable ? "Cancel" : "Close") { dismiss() }
+                    }
+                    if writable {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(new ? "Add" : "Save") { commit() }.disabled(!valid || saving)
+                        }
+                    }
+                }
+        }
+        .onAppear { focused = new }
+        .interactiveDismissDisabled(saving)
+        #if os(macOS)
+            .frame(width: 475, height: 630)
+        #endif
+    }
+
+    @ViewBuilder private var timing: some View {
+        Toggle("All day", isOn: $item.allDay).onChange(of: item.allDay) { _, allDay in
+            if allDay {
+                item.zone = nil
+                item.start = plan.c.startOfDay(for: item.start)
+                item.end = max(plan.c.add(1, to: item.start), plan.c.startOfDay(for: item.end))
+            } else if item.start == plan.c.startOfDay(for: item.start) {
+                item.start = plan.c.at(9, on: item.start)
+                item.end = plan.c.add(1, .hour, to: item.start)
+            }
+        }
+        DatePicker(
+            item.task ? "Due" : "Starts",
+            selection: Binding(
+                get: { item.start },
+                set: { date in
+                    let length = item.end.timeIntervalSince(item.start)
+                    let days = plan.c.dateComponents([.day], from: item.start, to: item.end).day ?? 1
+                    item.start = date
+                    item.end = item.allDay ? plan.c.add(max(1, days), to: date) : date.addingTimeInterval(length)
+                }), displayedComponents: item.allDay ? [.date] : [.date, .hourAndMinute]
+        ).environment(\.timeZone, zone)
+        if !item.task {
+            if item.allDay {
+                DatePicker(
+                    "Through",
+                    selection: Binding(
+                        get: { plan.c.add(-1, to: item.end) },
+                        set: {
+                            item.end = plan.c.add(1, to: $0)
+                        }), in: item.start..., displayedComponents: .date)
+            } else {
+                DatePicker("Ends", selection: $item.end, in: item.start...).environment(\.timeZone, zone)
+                Picker("Time zone", selection: $item.zone) {
+                    Text("Local").tag(nil as String?)
+                    ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { id in
+                        Text(id.replacingOccurrences(of: "_", with: " ")).tag(Optional(id))
+                    }
+                }
+            }
+        }
+        if new || !item.remote {
+            if !item.task || !plan.source(item).local {
+                Picker("Repeat", selection: $item.frequency) {
+                    ForEach(Period.allCases, id: \.self) { p in Text(p.rawValue.capitalized).tag(p) }
+                }
+                if !new && edit.item.frequency != .none {
+                    Text("Changes apply to the entire local series, starting on the date above.").font(.caption)
+                }
+            }
+        } else if item.recurring {
+            Text(item.task ? "Repeating reminder" : "Changes apply to this occurrence only.").font(.caption)
+        }
+        if !plan.source(item).local {
+            Picker("Alert", selection: $item.alertMinutes) {
+                Text("None").tag(nil as Int?)
+                ForEach(
+                    Array(Set([0, 5, 10, 15, 30, 60, 1440] + [item.alertMinutes].compactMap { $0 })).sorted(),
+                    id: \.self
+                ) { n in
+                    Text(n == 0 ? "At time of event" : "\(n) min before").tag(Optional(n))
+                }
+            }
+        }
+    }
+
+    private func commit(delete: Bool = false) {
+        saving = true
+        var value = delete ? (edit.original ?? edit.item) : item
+        if plan.source(value).local {
+            value.alertMinutes = nil
+            if value.task { value.frequency = .none }
+        }
+        if value.task && !value.undated { value.end = value.start.addingTimeInterval(1800) }
+        Task {
+            do {
+                try await plan.save(value, replacing: edit.original, delete: delete)
+                dismiss()
+            } catch { self.error = error.localizedDescription }
+            saving = false
+        }
+    }
+}

@@ -1,0 +1,175 @@
+import EventKit
+import Foundation
+
+struct Snapshot: Sendable {
+    var sources = [Source]()
+    var entries = [Entry]()
+    var eventDefault: String?
+    var taskDefault: String?
+}
+
+enum CalendarFailure: LocalizedError {
+    case changed, denied, unavailable
+    var errorDescription: String? {
+        switch self {
+        case .changed: "This item changed or was removed. Close it and refresh before editing."
+        case .denied: "Full access is required. Allow Daymark in Privacy & Security settings, then try again."
+        case .unavailable: "This calendar is unavailable or read-only."
+        }
+    }
+}
+
+/// Keep mutable EventKit objects inside a single isolation domain.
+actor Accounts {
+    private let store = EKEventStore()
+
+    func authorize(tasks: Bool) async throws {
+        let granted = try await tasks ? store.requestFullAccessToReminders() : store.requestFullAccessToEvents()
+        if !granted { throw CalendarFailure.denied }
+    }
+
+    private static func source(_ calendar: EKCalendar, task: Bool) -> Source {
+        let rgb = calendar.cgColor?.converted(
+            to: CGColorSpaceCreateDeviceRGB(), intent: .defaultIntent, options: nil)?.components
+        let color = rgb?.prefix(3).reduce(0) { ($0 << 8) | Int(max(0, min(1, $1)) * 255) } ?? 0x0088e8
+        return Source(
+            id: calendar.calendarIdentifier, title: calendar.title,
+            account: calendar.source?.title ?? "System", rgb: color, task: task,
+            writable: calendar.allowsContentModifications)
+    }
+
+    private static func read(_ object: EKCalendarItem, start: Date, end: Date, allDay: Bool) -> Entry {
+        let reminder = object as? EKReminder
+        return Entry(
+            key: object.calendarItemIdentifier, calendar: object.calendar.calendarIdentifier,
+            title: object.title ?? "(Untitled)", start: start, end: end, allDay: allDay,
+            location: object.location ?? "", notes: object.notes ?? "", url: object.url?.absoluteString ?? "",
+            task: reminder != nil, done: reminder?.isCompleted ?? false,
+            undated: reminder != nil && reminder?.dueDateComponents == nil,
+            alertMinutes: object.alarms?.first.map { Int(-$0.relativeOffset / 60) },
+            zone: object.timeZone?.identifier, remote: true, recurring: object.hasRecurrenceRules)
+    }
+
+    private static func readReminder(_ task: EKReminder) -> Entry {
+        let parts = task.dueDateComponents
+        let date = parts.flatMap { Calendar.planner.date(from: $0) } ?? .distantPast
+        return read(task, start: date, end: date.addingTimeInterval(1800), allDay: parts?.hour == nil)
+    }
+
+    func load(_ range: DateInterval, refresh: Bool) async -> Snapshot {
+        var result = Snapshot()
+        let events = EKEventStore.authorizationStatus(for: .event) == .fullAccess
+        let tasks = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
+        if refresh && (events || tasks) { store.refreshSourcesIfNecessary() }
+        if events {
+            result.sources += store.calendars(for: .event).map { Self.source($0, task: false) }
+            result.eventDefault = store.defaultCalendarForNewEvents?.calendarIdentifier
+            let predicate = store.predicateForEvents(withStart: range.start, end: range.end, calendars: nil)
+            result.entries = store.events(matching: predicate).filter { $0.status != .canceled }.map {
+                Self.read($0, start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay)
+            }
+        }
+        if tasks {
+            result.sources += store.calendars(for: .reminder).map { Self.source($0, task: true) }
+            result.taskDefault = store.defaultCalendarForNewReminders()?.calendarIdentifier
+            let predicate = store.predicateForIncompleteReminders(
+                withDueDateStarting: nil, ending: nil, calendars: nil)
+            let reminders: [Entry] = await withCheckedContinuation { continuation in
+                store.fetchReminders(matching: predicate) { values in
+                    continuation.resume(
+                        returning: (values ?? []).map(Self.readReminder))
+                }
+            }
+            result.entries += reminders
+        }
+        return result
+    }
+
+    private func event(_ original: Entry) throws -> EKEvent {
+        guard let source = store.calendar(withIdentifier: original.calendar) else {
+            throw CalendarFailure.unavailable
+        }
+        let query = store.predicateForEvents(
+            withStart: original.start.addingTimeInterval(-1),
+            end: original.start.addingTimeInterval(1), calendars: [source])
+        guard
+            let event = store.events(matching: query).first(where: {
+                $0.calendarItemIdentifier == original.key && $0.startDate == original.start
+            }), Self.read(event, start: event.startDate, end: event.endDate, allDay: event.isAllDay) == original
+        else { throw CalendarFailure.changed }
+        return event
+    }
+
+    private func reminder(_ original: Entry) throws -> EKReminder {
+        guard let reminder = store.calendarItem(withIdentifier: original.key) as? EKReminder,
+            Self.readReminder(reminder) == original
+        else { throw CalendarFailure.changed }
+        return reminder
+    }
+
+    func save(_ item: Entry, replacing original: Entry?) throws {
+        guard let calendar = store.calendar(withIdentifier: item.calendar),
+            calendar.allowsContentModifications
+        else { throw CalendarFailure.unavailable }
+        func update(_ object: EKCalendarItem) {
+            if object.calendar != calendar { object.calendar = calendar }
+            object.title = item.trimmedTitle
+            object.location = item.location.isEmpty ? nil : item.location
+            object.notes = item.notes.isEmpty ? nil : item.notes
+            if original?.url != item.url { object.url = item.url.isEmpty ? nil : URL(string: item.url) }
+            if original?.alertMinutes != item.alertMinutes {
+                if let first = object.alarms?.first { object.removeAlarm(first) }
+                if let minutes = item.alertMinutes { object.addAlarm(EKAlarm(relativeOffset: -Double(minutes) * 60)) }
+            }
+            if original == nil, item.frequency != .none {
+                let rule: EKRecurrenceFrequency =
+                    switch item.frequency {
+                    case .daily, .none: .daily
+                    case .weekly: .weekly
+                    case .monthly: .monthly
+                    case .yearly: .yearly
+                    }
+                object.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: rule, interval: 1, end: nil))
+            }
+        }
+        var committed = false
+        defer { if !committed { store.reset() } }
+        if item.task {
+            let task = try original.map(reminder) ?? EKReminder(eventStore: store)
+            update(task)
+            let fields: Set<Calendar.Component> =
+                item.allDay ? [.year, .month, .day] : [.year, .month, .day, .hour, .minute]
+            if original == nil || original?.start != item.start || original?.allDay != item.allDay
+                || original?.undated != item.undated
+            {
+                task.dueDateComponents =
+                    item.undated ? nil : Calendar.planner.dateComponents(fields, from: item.start)
+                if item.frequency != .none { task.startDateComponents = task.dueDateComponents }
+            }
+            task.isCompleted = item.done
+            try store.save(task, commit: true)
+            committed = true
+        } else {
+            let event = try original.map(event) ?? EKEvent(eventStore: store)
+            update(event)
+            event.isAllDay = item.allDay
+            event.timeZone = item.zone.flatMap(TimeZone.init(identifier:))
+            event.startDate = item.start
+            event.endDate = item.end
+            try store.save(event, span: .thisEvent, commit: true)
+            committed = true
+        }
+    }
+
+    func delete(_ item: Entry) throws {
+        var committed = false
+        defer { if !committed { store.reset() } }
+        if item.task {
+            try store.remove(reminder(item), commit: true)
+            committed = true
+        } else {
+            try store.remove(event(item), span: .thisEvent, commit: true)
+            committed = true
+        }
+    }
+}

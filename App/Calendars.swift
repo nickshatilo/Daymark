@@ -1,0 +1,213 @@
+import EventKit
+import SwiftUI
+
+struct SetPicker: View {
+    @Environment(Planner.self) private var plan
+    var body: some View {
+        Menu {
+            Button("All Calendars") { plan.change { $0.hidden.removeAll() } }
+            ForEach(plan.library.sets.keys.sorted(), id: \.self) { name in
+                Button(name) { plan.applySet(name) }
+            }
+            Divider()
+            Button("Manage Calendars…", systemImage: "slider.horizontal.3") { plan.showCalendars = true }
+        } label: {
+            Text(plan.selectionName).lineLimit(1)
+        }.fixedSize()
+    }
+}
+
+extension Planner {
+    func applySet(_ name: String) {
+        let ids = Set(sources.map(\.id))
+        change { $0.hidden = ids.subtracting($0.sets[name] ?? []) }
+    }
+}
+
+struct Calendars: View {
+    @Environment(Planner.self) private var plan
+    @Environment(\.dismiss) private var dismiss
+    @State private var setName = ""
+    @State private var name = ""
+    @State private var rgb = 0x0088e8
+    @State private var problem: String?
+    var body: some View {
+        NavigationStack {
+            Form {
+                if !plan.demo {
+                    Section {
+                        accessButton(tasks: false)
+                        accessButton(tasks: true)
+                        Button("Refresh Accounts", systemImage: "arrow.clockwise") {
+                            Task { await plan.reload(refresh: true) }
+                        }
+                    } header: {
+                        Text("Accounts")
+                    } footer: {
+                        #if os(macOS)
+                            Text(
+                                "Add iCloud, Google, Exchange, Yahoo or CalDAV in System Settings → Internet Accounts. Enable Calendars there. Add subscribed calendars in Calendar → File → New Calendar Subscription."
+                            )
+                        #else
+                            Text(
+                                "Add iCloud, Google, Exchange, Yahoo, CalDAV or a subscribed calendar in Settings → Calendar → Accounts. On newer systems, look under Apps → Calendar."
+                            )
+                        #endif
+                    }
+                }
+                Section("Calendar sets") {
+                    Button("Show All") { plan.change { $0.hidden.removeAll() } }
+                    ForEach(plan.library.sets.keys.sorted(), id: \.self) { name in
+                        HStack {
+                            Button(name) { plan.applySet(name) }
+                            Spacer()
+                            Button("Remove set", systemImage: "trash", role: .destructive) {
+                                plan.change { $0.sets[name] = nil }
+                            }.labelStyle(.iconOnly)
+                        }.buttonStyle(.borderless)
+                    }
+                    HStack {
+                        TextField("New set name", text: $setName)
+                        Button("Save Selection") {
+                            let selected = plan.selected
+                            plan.change { $0.sets[setName] = selected }
+                            setName = ""
+                        }.disabled(
+                            setName.trimmingCharacters(in: .whitespaces).isEmpty || plan.library.sets[setName] != nil)
+                    }
+                }
+                ForEach(Set(plan.sources.map(\.account)).sorted(), id: \.self) { account in
+                    Section(account) {
+                        ForEach(plan.sources.filter { $0.account == account }) { source in
+                            Toggle(
+                                isOn: Binding(
+                                    get: { !plan.library.hidden.contains(source.id) },
+                                    set: { on in
+                                        plan.change { lib in
+                                            if on {
+                                                lib.hidden.remove(source.id)
+                                            } else {
+                                                lib.hidden.insert(source.id)
+                                            }
+                                        }
+                                    })
+                            ) {
+                                HStack {
+                                    Image(systemName: source.task ? "checklist" : "circle.fill").foregroundStyle(
+                                        source.color)
+                                    Text(source.title)
+                                    if !source.writable { Image(systemName: "lock").foregroundStyle(.secondary) }
+                                }
+                            }
+                        }
+                    }
+                }
+                Section("Defaults") {
+                    defaultPicker(task: false)
+                    defaultPicker(task: true)
+                }
+                WeatherSettings()
+                Files()
+                Section("New local calendar") {
+                    TextField("Name", text: $name)
+                    HStack {
+                        ForEach([0x0088e8, 0x965ddc, 0x16a777, 0xfd9437, 0xf64e68, 0x9a6b45], id: \.self) { color in
+                            Button {
+                                rgb = color
+                            } label: {
+                                Circle().fill(Source(id: "", title: "", account: "", rgb: color).color)
+                                    .frame(width: 22, height: 22)
+                                    .overlay {
+                                        if color == rgb { Image(systemName: "checkmark").foregroundStyle(.white) }
+                                    }
+                            }.buttonStyle(.plain)
+                        }
+                        Spacer()
+                        Button("Add") {
+                            plan.change {
+                                $0.extra.append(
+                                    Source(
+                                        id: UUID().uuidString, title: name, account: "On this device", rgb: rgb,
+                                        local: true))
+                            }
+                            name = ""
+                        }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+                if !plan.library.templates.isEmpty {
+                    Section("Templates") {
+                        ForEach(plan.library.templates) { item in
+                            HStack {
+                                Text(item.title)
+                                Spacer()
+                                Button("Remove", role: .destructive) {
+                                    plan.change { $0.templates.removeAll { $0.id == item.id } }
+                                }
+                            }
+                        }
+                    }
+                }
+                let done = plan.library.items.filter(\.done)
+                if !done.isEmpty {
+                    Section("Completed on this device") {
+                        ForEach(done) { task in
+                            Button("Reopen \(task.title)") {
+                                plan.change { lib in
+                                    if let i = lib.items.firstIndex(of: task) { lib.items[i].done = false }
+                                }
+                            }
+                        }
+                    }
+                }
+            }.formStyle(.grouped).navigationTitle("Calendars")
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .alert(
+                    "Account access", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })
+                ) {
+                    Button("OK") {}
+                } message: {
+                    Text(problem ?? "")
+                }
+        }
+        #if os(macOS)
+            .frame(width: 490, height: 620)
+        #endif
+    }
+
+    private func accessButton(tasks: Bool) -> some View {
+        let granted = EKEventStore.authorizationStatus(for: tasks ? .reminder : .event) == .fullAccess
+        let label = tasks ? "Reminders" : "Calendars"
+        return Button(
+            granted ? "\(label) Connected" : "Connect \(label)",
+            systemImage: granted ? "checkmark.circle.fill" : "plus.circle"
+        ) {
+            Task {
+                do { try await plan.connect(tasks: tasks) } catch { problem = error.localizedDescription }
+            }
+        }.disabled(granted)
+    }
+
+    private func defaultPicker(task: Bool) -> some View {
+        Picker(
+            task ? "Tasks" : "Events",
+            selection: Binding(
+                get: {
+                    (task ? plan.library.taskDefault : plan.library.eventDefault) ?? ""
+                },
+                set: { value in
+                    plan.change {
+                        if task {
+                            $0.taskDefault = value.isEmpty ? nil : value
+                        } else {
+                            $0.eventDefault = value.isEmpty ? nil : value
+                        }
+                    }
+                })
+        ) {
+            Text("Automatic").tag("")
+            ForEach(plan.sources.filter { $0.writable && $0.task == task }) { s in
+                Text("\(s.title) · \(s.account)").tag(s.id)
+            }
+        }
+    }
+}

@@ -1,0 +1,116 @@
+import Foundation
+import Testing
+
+@testable import DaymarkCore
+
+struct CalendarTests {
+    var c: Calendar {
+        var calendar = Calendar.planner
+        calendar.firstWeekday = 2
+        calendar.timeZone = TimeZone(identifier: "Europe/Lisbon")!
+        return calendar
+    }
+    func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+        c.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+    var now: Date { date(2026, 12, 14, 12) }
+    var seed: Entry { Entry(start: now, end: now.addingTimeInterval(3600)) }
+    func parse(_ line: String) -> Entry { QuickAdd.parse(line, seed: seed, now: now, calendar: c) }
+
+    @Test func quickEntry() {
+        let item = parse("Lunch tomorrow at 1pm for 45m @ Café Lisboa")
+        #expect(item.title == "Lunch")
+        #expect(item.start == date(2026, 12, 15, 13))
+        #expect(item.end == date(2026, 12, 15, 13, 45))
+        #expect(item.location == "Café Lisboa")
+    }
+    @Test func clockBoundaries() {
+        #expect(parse("Midnight 12am").start == date(2026, 12, 14))
+        #expect(parse("Lunch at 12pm").start == now)
+        #expect(parse("Train 23:55").start == date(2026, 12, 14, 23, 55))
+        #expect(parse("Room 42").title == "Room 42")
+        #expect(parse("Call on 2027-01-03 at 14:30").start == date(2027, 1, 3, 14, 30))
+        #expect(parse("Launch 2026-02-31").title.contains("2026-02-31"))
+    }
+    @Test func namedDatesAndTimeRanges() {
+        let span = parse("Interview January 4 from 2 to 3:30pm")
+        #expect(span.title == "Interview")
+        #expect(span.start == date(2027, 1, 4, 14))
+        #expect(span.end == date(2027, 1, 4, 15, 30))
+        let overnight = parse("Flight on Dec 23rd 10pm–2am")
+        #expect(overnight.start == date(2026, 12, 23, 22))
+        #expect(overnight.end == date(2026, 12, 24, 2))
+    }
+    @Test func naturalTasksAndRepeats() {
+        let task = parse("Remind me to order prints next Wednesday at 9am")
+        #expect(task.task && task.title == "order prints")
+        #expect(task.start == date(2026, 12, 16, 9))
+        #expect(parse("Gym every Tuesday at 7am").frequency == .weekly)
+        #expect(parse("Call every Friday at noon").start == date(2026, 12, 18, 12))
+        #expect(parse("Holiday tomorrow all day").allDay)
+    }
+    @Test func monthGrid() {
+        let grid = c.grid(date(2026, 3, 15))
+        #expect(grid.count == 42)
+        #expect(grid.first == date(2026, 2, 23))
+        #expect(grid.last == date(2026, 4, 5))
+        #expect(c.grid(date(2021, 2, 1)).count == 28)
+        #expect(c.grid(date(2021, 2, 1), fixed: true).count == 42)
+    }
+    @Test func midnightIsExclusive() {
+        let item = Entry(start: date(2026, 12, 13, 23), end: date(2026, 12, 14))
+        #expect(!item.intersects(DateInterval(start: date(2026, 12, 14), end: date(2026, 12, 15))))
+        #expect(item.intersects(DateInterval(start: date(2026, 12, 13), end: date(2026, 12, 14))))
+    }
+    @Test func dstPreservesWallHour() {
+        let entry = Entry(start: date(2025, 1, 1, 10), end: date(2025, 1, 1, 11), frequency: .daily)
+        let items = entry.occurrences(in: DateInterval(start: date(2026, 3, 28), end: date(2026, 3, 31)), using: c)
+        #expect(items.map(\.start) == [date(2026, 3, 28, 10), date(2026, 3, 29, 10), date(2026, 3, 30, 10)])
+        #expect(items[1].start.timeIntervalSince(items[0].start) == 23 * 3600)
+    }
+    @Test func monthEndAnchor() {
+        let event = Entry(start: date(2024, 1, 31), end: date(2024, 2, 1), allDay: true, frequency: .monthly)
+        let items = event.occurrences(in: DateInterval(start: date(2024, 1, 31), end: date(2024, 4, 1)), using: c)
+        #expect(items.map(\.start) == [date(2024, 1, 31), date(2024, 2, 29), date(2024, 3, 31)])
+    }
+    @Test func lanesReuseOnlyAfterEnd() {
+        func event(_ a: Int, _ b: Int) -> Entry { Entry(start: date(2026, 12, 14, a), end: date(2026, 12, 14, b)) }
+        let slots = Slot.pack([event(9, 12), event(10, 11), event(11, 13), event(13, 14)])
+        #expect(slots.map(\.width) == [2, 2, 2, 1])
+        #expect(slots.map(\.lane) == [0, 1, 1, 0])
+    }
+    @Test func meetingLink() {
+        var entry = seed
+        entry.notes = "Join at https://meet.example.org/test. See you!"
+        #expect(entry.link?.host == "meet.example.org")
+        #expect(entry.link?.path == "/test")
+    }
+    @Test func localRoundTrip() throws {
+        let item = parse("Standup tomorrow at 1pm weekly")
+        #expect(try JSONDecoder().decode(Entry.self, from: JSONEncoder().encode(item)) == item)
+    }
+    @Test func icsRoundTrip() throws {
+        var item = parse("Standup tomorrow at 1pm weekly")
+        item.zone = "Europe/Lisbon"
+        item.notes = "comma, semicolon; line\nbackslash\\ end " + String(repeating: "☕️", count: 40)
+        let text = ICalendar.encode([item])
+        #expect(text.components(separatedBy: "\r\n").allSatisfy { $0.utf8.count <= 75 })
+        let decoded = try #require(ICalendar.decode(text, calendar: "home").entries.first)
+        #expect(decoded.notes == item.notes)
+        #expect(decoded.start == item.start && decoded.end == item.end)
+        #expect(decoded.frequency == .weekly)
+        #expect(decoded.calendar == "home")
+    }
+    @Test func icsSkipsUnsupportedRules() {
+        let input = "BEGIN:VEVENT\nDTSTART:20260604T170000Z\nRRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT"
+        let batch = ICalendar.decode(input, calendar: "home")
+        #expect(batch.skipped == 1)
+        #expect(batch.entries.isEmpty)
+    }
+    @Test func icsAllDayEnd() throws {
+        let input = "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20260604\nSUMMARY:Party\nEND:VEVENT"
+        let item = try #require(ICalendar.decode(input, calendar: "home").entries.first)
+        #expect(item.allDay)
+        #expect(Calendar.planner.add(1, to: item.start) == item.end)
+    }
+}

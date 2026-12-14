@@ -1,0 +1,283 @@
+import EventKit
+import SwiftUI
+
+enum Mode: String, CaseIterable {
+    case agenda = "Agenda"
+    case day = "Day"
+    case week = "Week"
+    case month = "Month"
+    case quarter = "Quarter"
+    case year = "Year"
+    case tasks = "Tasks"
+    var step: (Int, Calendar.Component) {
+        switch self {
+        case .day, .tasks: (1, .day)
+        case .agenda, .week: (1, .weekOfYear)
+        case .month: (1, .month)
+        case .quarter: (3, .month)
+        case .year: (1, .year)
+        }
+    }
+}
+
+struct Edit: Identifiable {
+    var id = UUID()
+    var item: Entry
+    var original: Entry?
+}
+
+struct Library: Codable {
+    var city: WeatherCity?
+    var fahrenheit: Bool?
+    var items = [Entry]()
+    var extra = [Source]()
+    var hidden = Set<String>()
+    var sets = [String: Set<String>]()
+    var templates = [Entry]()
+    var eventDefault: String?
+    var taskDefault: String?
+}
+
+extension Source {
+    var color: Color {
+        Color(red: Double(rgb >> 16 & 255) / 255, green: Double(rgb >> 8 & 255) / 255, blue: Double(rgb & 255) / 255)
+    }
+}
+
+@Observable @MainActor
+final class Planner {
+    let c = Calendar.planner
+    let accounts = Accounts()
+    let demo = CommandLine.arguments.contains("--demo")
+    private let file = URL.applicationSupportDirectory.appending(path: "Daymark/library.json")
+    var forecast = [Date: Forecast]()
+    var weatherIssue: String?
+    private var weatherRefresh = Date.distantPast
+    func loadWeather(force: Bool = false) async {
+        guard let city = library.city, force || Date.now.timeIntervalSince(weatherRefresh) > 3600 else { return }
+        weatherRefresh = .now
+        do {
+            let next = try await Forecast.load(city)
+            if city == library.city {
+                forecast = next
+                weatherIssue = nil
+            }
+        } catch { weatherIssue = error.localizedDescription }
+    }
+    private var locked = false
+    private var generation = 0
+    private(set) var library = Library()
+    private(set) var snapshot = Snapshot()
+    private(set) var index = [Date: [Entry]]()
+    private(set) var visible = [Entry]()
+    var date = Calendar.planner.startOfDay(for: .now) {
+        didSet {
+            if c.component(.year, from: date) != c.component(.year, from: oldValue) {
+                Task { await reload() }
+            }
+        }
+    }
+    var mode: Mode = .month
+    var sidebar = true
+    var tasksOnly = false
+    var query = ""
+    var edit: Edit?
+    var showCalendars = false
+    @ObservationIgnored private var drag: (token: String, entry: Entry)?
+    func beginDrag(_ entry: Entry) -> NSItemProvider {
+        let token = UUID().uuidString
+        drag = (token, entry)
+        return NSItemProvider(object: token as NSString)
+    }
+    func drop(_ tokens: [String], on day: Date, quarter: Int? = nil) -> Bool {
+        guard let drag, tokens.contains(drag.token), source(drag.entry).writable else { return false }
+        self.drag = nil
+        let original = drag.entry
+        if original.frequency != .none {
+            problem = "Edit the series start in the event editor to move a repeating local event."
+            return false
+        }
+        var copy = original
+        if let quarter {
+            copy.allDay = false
+            copy.start = c.at(quarter / 4, quarter % 4 * 15, on: day)
+        } else {
+            copy.start =
+                original.allDay
+                ? day
+                : c.at(c.component(.hour, from: original.start), c.component(.minute, from: original.start), on: day)
+        }
+        if copy.allDay {
+            let days = c.dateComponents([.day], from: original.start, to: original.end).day ?? 1
+            copy.end = c.add(max(1, days), to: copy.start)
+        } else {
+            copy.end = copy.start.addingTimeInterval(
+                original.allDay ? 3600 : original.end.timeIntervalSince(original.start))
+        }
+        edit = Edit(item: copy, original: original)
+        return true
+    }
+    var problem: String?
+    var sources: [Source] { Source.offline + library.extra + snapshot.sources }
+    var selectionName: String {
+        if library.hidden.isEmpty { return "All Calendars" }
+        return library.sets.keys.sorted().first { library.sets[$0] == selected } ?? "Custom"
+    }
+    var selected: Set<String> { Set(sources.map(\.id)).subtracting(library.hidden) }
+    var range: DateInterval {
+        let start = c.start(.year, date)
+        return DateInterval(start: c.add(-93, to: start), end: c.add(93, to: c.add(1, .year, to: start)))
+    }
+
+    init() {
+        #if os(iOS)
+            mode = .agenda
+        #endif
+        if demo {
+            library.items = Samples.events(on: date)
+        } else if FileManager.default.fileExists(atPath: file.path) {
+            do { library = try JSONDecoder().decode(Library.self, from: Data(contentsOf: file)) } catch {
+                locked = true
+                problem =
+                    "Couldn't read the local library. Writes are disabled to protect your data. \(error.localizedDescription)"
+            }
+        }
+        rebuild()
+    }
+
+    func reload(refresh: Bool = false) async {
+        generation += 1
+        let token = generation
+        let next = demo ? Snapshot() : await accounts.load(range, refresh: refresh)
+        guard generation == token else { return }
+        snapshot = next
+        rebuild()
+        await loadWeather(force: refresh)
+    }
+
+    func connect(tasks: Bool) async throws {
+        try await accounts.authorize(tasks: tasks)
+        await reload()
+    }
+
+    private func rebuild() {
+        let window = range
+        let entries = library.items.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
+        var seen = Set<String>()
+        visible = entries.filter { !library.hidden.contains($0.calendar) && !$0.done && seen.insert($0.id).inserted }
+            .sorted { $0.start < $1.start }
+        var result = [Date: [Entry]]()
+        for item in visible where item.intersects(window) {
+            var day = c.startOfDay(for: max(window.start, item.start))
+            repeat {
+                if item.allDay {
+                    result[day, default: []].insert(item, at: 0)
+                } else {
+                    result[day, default: []].append(item)
+                }
+                day = c.add(1, to: day)
+            } while day < min(item.end, window.end) && !item.task
+        }
+        index = result
+    }
+
+    func source(_ item: Entry) -> Source {
+        sources.first { $0.id == item.calendar }
+            ?? Source(id: "", title: "Unavailable", account: "", rgb: 0x888888, writable: false)
+    }
+    func items(_ day: Date) -> [Entry] { index[c.startOfDay(for: day)] ?? [] }
+    func step(_ delta: Int, mode: Mode? = nil, compact: Bool = false) {
+        if compact && (mode ?? self.mode) == .week {
+            date = c.add(delta * 5, to: date)
+            return
+        }
+        let (n, unit) = (mode ?? self.mode).step
+        date = c.add(delta * n, unit, to: date)
+    }
+    func today() { date = c.startOfDay(for: .now) }
+    func destination(task: Bool) -> String {
+        let preferred =
+            task ? library.taskDefault ?? snapshot.taskDefault : library.eventDefault ?? snapshot.eventDefault
+        let writable = sources.filter { $0.task == task && $0.writable && !library.hidden.contains($0.id) }
+        return writable.first { $0.id == preferred }?.id ?? writable.first?.id ?? (task ? "tasks" : "personal")
+    }
+    func create(_ start: Date? = nil, task: Bool = false, template: Entry? = nil) {
+        let next = c.add(1, .hour, to: c.start(.hour, .now))
+        let time = start ?? (c.isDateInToday(date) ? next : c.at(9, on: date))
+        var item = Entry(calendar: destination(task: task), start: time, end: c.add(1, .hour, to: time), task: task)
+        if let template {
+            item = template
+            item.key = UUID().uuidString
+            item.start =
+                template.allDay
+                ? date
+                : c.at(c.component(.hour, from: template.start), c.component(.minute, from: template.start), on: date)
+            item.end = item.start.addingTimeInterval(template.end.timeIntervalSince(template.start))
+            if !source(item).writable { item.calendar = destination(task: item.task) }
+        }
+        edit = Edit(item: item)
+    }
+    func open(_ item: Entry) {
+        let original = item.remote ? item : library.items.first { $0.key == item.key } ?? item
+        edit = Edit(item: original, original: original)
+    }
+
+    @discardableResult
+    func change(_ update: (inout Library) -> Void) -> Bool {
+        guard !locked else {
+            problem = "Local storage unavailable."
+            return false
+        }
+        var next = library
+        update(&next)
+        do {
+            if !demo {
+                try FileManager.default.createDirectory(
+                    at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try JSONEncoder().encode(next).write(to: file, options: .atomic)
+            }
+            library = next
+            rebuild()
+            return true
+        } catch {
+            problem = error.localizedDescription
+            return false
+        }
+    }
+
+    func save(_ item: Entry, replacing original: Entry?, delete: Bool = false) async throws {
+        let target = source(item)
+        guard target.writable, target.task == item.task, original == nil || original?.remote == !target.local else {
+            throw CalendarFailure.unavailable
+        }
+        if target.local {
+            if let original, !library.items.contains(original) { throw CalendarFailure.changed }
+            guard
+                change({ lib in
+                    lib.items.removeAll { $0.key == item.key }
+                    if !delete {
+                        lib.items.append(item)
+                        lib.hidden.remove(item.calendar)
+                    }
+                })
+            else { throw CalendarFailure.unavailable }
+        } else {
+            if delete, let original {
+                try await accounts.delete(original)
+            } else {
+                try await accounts.save(item, replacing: original)
+                if library.hidden.contains(item.calendar) { change { $0.hidden.remove(item.calendar) } }
+            }
+            await reload()
+        }
+        if !delete && !item.undated { date = c.startOfDay(for: item.start) }
+    }
+
+    func complete(_ item: Entry) {
+        Task {
+            var copy = item
+            copy.done = true
+            do { try await save(copy, replacing: item) } catch { problem = error.localizedDescription }
+        }
+    }
+}
