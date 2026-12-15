@@ -92,6 +92,7 @@ struct MiniGrid: View {
             .contentShape(Rectangle()).opacity(active ? 1 : 0.38)
         }
         .buttonStyle(.plain)
+        .dropDestination(for: String.self) { tokens, _ in plan.drop(tokens, on: date) }
         .accessibilityLabel(date.formatted(date: .complete, time: .omitted) + ", \(items.count) items")
     }
 }
@@ -227,11 +228,13 @@ struct AgendaRow: View {
                     if !item.location.isEmpty { Text(item.location).lineLimit(1).foregroundStyle(.secondary) }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
-            if let url = item.link {
+            if item.meeting != nil {
+                MeetingButton(item: item)
+            } else if let url = item.link {
                 Link(destination: url) { Image(systemName: "arrow.up.right.circle.fill") }.accessibilityLabel(
                     "Open link")
             }
-        }.buttonStyle(.plain).padding(.vertical, 6)
+        }.buttonStyle(.plain).padding(.vertical, 6).onDrag { plan.beginDrag(item) }
             .contextMenu {
                 let hidden = plan.library.hiddenItems?.contains(item.id) == true
                 Button(hidden ? "Unhide Item" : "Hide Item") { plan.setHidden(item, hidden: !hidden) }

@@ -119,12 +119,19 @@ struct TimeColumn: View {
                                 Text(item.location).lineLimit(1)
                             }
                         }.font(.system(size: width < 38 ? 9 : width < 78 ? 10 : 12))
-                            .padding(.horizontal, width < 85 ? 3 : 6).padding(.vertical, 1)
+                            .padding(.leading, width < 85 ? 3 : 6)
+                            .padding(.trailing, item.meeting != nil && width >= 55 && height >= 24 ? 26 : 3)
+                            .padding(.vertical, 1)
                             .frame(width: max(1, width - 1), height: height, alignment: .topLeading)
                             .background(color.opacity(0.22))
                             .overlay(alignment: .leading) { Rectangle().fill(color).frame(width: 2) }
                             .clipShape(RoundedRectangle(cornerRadius: 3))
                     }.buttonStyle(.plain)
+                        .overlay(alignment: .topTrailing) {
+                            if width >= 55 && height >= 24 {
+                                MeetingButton(item: item, compact: true).font(.caption).padding(4)
+                            }
+                        }
                         .onDrag { plan.beginDrag(item) }
                         .help(item.title + " · " + item.start.formatted(date: .omitted, time: .shortened))
                         .offset(x: CGFloat(slot.lane) * width, y: y(item.start))

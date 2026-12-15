@@ -1,5 +1,6 @@
 import EventKit
 import SwiftUI
+import UserNotifications
 
 enum Mode: String, CaseIterable {
     case agenda = "Agenda"
@@ -27,6 +28,7 @@ struct Edit: Identifiable {
 }
 
 struct Library: Codable {
+    var muted: Set<String>?
     var combine: Bool?
     var showCompleted: Bool?
     var showDeclined: Bool?
@@ -51,6 +53,10 @@ extension Source {
 
 @Observable @MainActor
 final class Planner {
+    static let shared = Planner(scheduleAlerts: true)
+    private let scheduleAlerts: Bool
+    private let notifications = LocalNotifications()
+    var notificationIssue: String?
     let c = Calendar.planner
     let accounts = Accounts()
     let demo = CommandLine.arguments.contains("--demo")
@@ -152,7 +158,8 @@ final class Planner {
         return DateInterval(start: c.add(-93, to: start), end: c.add(93, to: c.add(1, .year, to: start)))
     }
 
-    init() {
+    init(scheduleAlerts: Bool = false) {
+        self.scheduleAlerts = scheduleAlerts
         #if os(iOS)
             mode = .agenda
         #endif
@@ -165,6 +172,7 @@ final class Planner {
                     "Couldn't read the local library. Writes are disabled to protect your data. \(error.localizedDescription)"
             }
         }
+        notifications.onError = { [weak self] message in self?.notificationIssue = message }
         rebuild()
     }
 
@@ -227,6 +235,9 @@ final class Planner {
             } while day < min(item.end, window.end) && !item.task
         }
         index = result
+        if !demo && !locked && scheduleAlerts {
+            notifications.reconcile(library)
+        }
     }
 
     func source(_ item: Entry) -> Source {
@@ -306,6 +317,10 @@ final class Planner {
             throw CalendarFailure.unavailable
         }
         if target.local {
+            if !demo && !delete && item.alertMinutes != nil && original?.alertMinutes != item.alertMinutes {
+                guard try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                else { throw AlertError.denied }
+            }
             if let original, !library.items.contains(original) { throw CalendarFailure.changed }
             guard
                 change({ lib in

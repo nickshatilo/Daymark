@@ -60,6 +60,28 @@ struct Calendars: View {
                     }
                 }
                 ViewSettings()
+                Section {
+                    ForEach(plan.sources.filter(\.local)) { source in
+                        Toggle(
+                            source.title,
+                            isOn: Binding(
+                                get: { plan.library.muted?.contains(source.id) != true },
+                                set: { enabled in
+                                    plan.change { lib in
+                                        var muted = lib.muted ?? []
+                                        if enabled { muted.remove(source.id) } else { muted.insert(source.id) }
+                                        lib.muted = muted
+                                    }
+                                }))
+                    }
+                    if let problem = plan.notificationIssue { Text(problem).foregroundStyle(.orange) }
+                } header: {
+                    Text("Local alerts")
+                } footer: {
+                    Text(
+                        "Daymark schedules up to 56 upcoming alerts. All-day alerts use 9 AM. Account alerts are managed by Calendar and Reminders."
+                    )
+                }
                 Section("Calendar sets") {
                     Button("Show All") { plan.change { $0.hidden.removeAll() } }
                     ForEach(plan.library.sets.keys.sorted(), id: \.self) { name in

@@ -130,7 +130,7 @@ struct Editor: View {
                         if !item.task && item.end > item.start && !item.allDay && item.free != true {
                             let conflicts = plan.visible.filter { other in
                                 !other.task && other.free != true && other.declined != true && other.key != item.key
-                                    && other.start < item.end && other.end > item.start
+                                    && other.departure < item.end && other.end > item.departure
                             }
                             if let first = conflicts.first {
                                 Label(
@@ -146,7 +146,16 @@ struct Editor: View {
                         TextField("Notes", text: $item.notes, axis: .vertical).lineLimit(2...6)
                     }
                 }.disabled(!writable)
-                if let url = item.link { Link("Open link", destination: url) }
+                if let meeting = item.meeting {
+                    Link("Join via " + meeting.name, destination: meeting.url)
+                }
+                if let url = URL(string: item.url), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+                    url != item.meeting?.url
+                {
+                    Link("Open link", destination: url)
+                } else if item.meeting == nil, let url = item.link {
+                    Link("Open link", destination: url)
+                }
                 if let organizer = item.organizer { LabeledContent("Organizer", value: organizer) }
                 if let guests = item.guests, !guests.isEmpty {
                     DisclosureGroup("Guests (\(guests.count))") {
@@ -268,14 +277,18 @@ struct Editor: View {
         } else if item.recurring {
             Text(item.task ? "Repeating reminder" : "Choose which occurrences to update when saving.").font(.caption)
         }
-        if !plan.source(item).local {
+        if plan.source(item).local && !item.task && !item.allDay {
+            TravelOptions(item: $item)
+        }
+        Group {
             Picker("Alert", selection: $item.alertMinutes) {
                 Text("None").tag(nil as Int?)
                 ForEach(
                     Array(Set([0, 5, 10, 15, 30, 60, 1440] + [item.alertMinutes].compactMap { $0 })).sorted(),
                     id: \.self
                 ) { n in
-                    Text(n == 0 ? "At time of event" : "\(n) min before").tag(Optional(n))
+                    Text(n == 0 ? (item.allDay && plan.source(item).local ? "9 AM" : "At start") : "\(n) min before")
+                        .tag(Optional(n))
                 }
             }
         }
@@ -286,7 +299,7 @@ struct Editor: View {
         saving = true
         var value = delete ? (edit.original ?? edit.item) : item
         if plan.source(value).local {
-            value.alertMinutes = nil
+            if value.allDay || value.task { value.travelMinutes = nil }
             if value.task { value.frequency = .none }
         }
         if value.task && !value.undated { value.end = value.start.addingTimeInterval(1800) }

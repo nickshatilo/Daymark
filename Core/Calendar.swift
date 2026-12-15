@@ -76,6 +76,8 @@ struct Entry: Identifiable, Codable, Hashable {
     var repeatUntil: Date?
     var extraWeekdays: Set<Int>?
     var alertMinutes: Int?
+    var travelMinutes: Int?
+    var departure: Date { start.addingTimeInterval(-Double(travelMinutes ?? 0) * 60) }
     var zone: String?
     var remote = false
     var recurring = false
@@ -86,16 +88,6 @@ struct Entry: Identifiable, Codable, Hashable {
     var id: String { "\(key)|\(start.timeIntervalSinceReferenceDate)" }
     var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     var valid: Bool { !trimmedTitle.isEmpty && (task || end > start) }
-    var link: URL? {
-        for field in [url, location, notes] {
-            guard let match = field.firstMatch(of: #/https?://[^\s<>"]+/#),
-                let result = URL(
-                    string: String(match.output).trimmingCharacters(in: CharacterSet(charactersIn: ".,)>")))
-            else { continue }
-            return result
-        }
-        return nil
-    }
     func intersects(_ range: DateInterval) -> Bool {
         !undated && start < range.end && (task || end <= start ? start >= range.start : end > range.start)
     }
@@ -166,5 +158,72 @@ struct Slot: Identifiable {
             result.append(Slot(entry: item, lane: lane, width: ends.count))
         }
         return result
+    }
+}
+
+struct Meeting: Equatable {
+    let name: String
+    let url: URL
+
+    init?(_ link: URL) {
+        guard link.scheme?.lowercased() == "https", link.user == nil, link.password == nil,
+            let host = link.host?.lowercased()
+        else { return nil }
+        let path = link.path.lowercased()
+        func domain(_ root: String) -> Bool { host == root || host.hasSuffix("." + root) }
+        guard path.count > 1 || (host == "signal.link" && link.fragment != nil) else { return nil }
+        if domain("zoom.us") || domain("zoom.com") || domain("zoomgov.com") {
+            guard ["/j/", "/my/", "/s/", "/w/", "/wc/"].contains(where: path.hasPrefix) else { return nil }
+            name = "Zoom"
+        } else if host == "meet.google.com" {
+            name = "Google Meet"
+        } else if host == "teams.microsoft.com" || host == "teams.live.com" || host == "teams.cloud.microsoft" {
+            guard path.contains("/meet") || path.contains("/l/call/") else { return nil }
+            name = "Microsoft Teams"
+        } else if domain("webex.com") {
+            name = "Webex"
+        } else if host == "facetime.apple.com" {
+            name = "FaceTime"
+        } else if domain("gotomeet.me") || domain("gotomeeting.com") || host == "meet.goto.com" {
+            name = "GoTo Meeting"
+        } else if host == "meet.jit.si" {
+            name = "Jitsi Meet"
+        } else if host == "call.whatsapp.com" {
+            name = "WhatsApp"
+        } else if domain("whereby.com") {
+            name = "Whereby"
+        } else if host == "app.slack.com" && path.hasPrefix("/huddle/") {
+            name = "Slack Huddle"
+        } else if host == "signal.link" {
+            name = "Signal"
+        } else if domain("ringcentral.com") {
+            name = "RingCentral"
+        } else if host == "chime.aws" {
+            name = "Amazon Chime"
+        } else if host == "telemost.yandex.ru" {
+            name = "Telemost"
+        } else {
+            return nil
+        }
+        url = link
+    }
+}
+
+extension Entry {
+    private var links: [URL] {
+        [url, location, notes].flatMap { field in
+            field.matches(of: #/https?://[^\s<>"]+/#).compactMap { match in
+                let text = String(match.output).trimmingCharacters(in: CharacterSet(charactersIn: ".,)>]"))
+                return URL(string: text.replacingOccurrences(of: "&amp;", with: "&"))
+            }
+        }
+    }
+    var meeting: Meeting? {
+        guard !task, !allDay else { return nil }
+        return links.lazy.compactMap(Meeting.init).first
+    }
+    var link: URL? { meeting?.url ?? links.first }
+    func canJoin(at now: Date) -> Bool {
+        declined != true && start <= now.addingTimeInterval(600) && end > now && meeting != nil
     }
 }

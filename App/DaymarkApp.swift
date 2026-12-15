@@ -3,7 +3,12 @@ import SwiftUI
 
 @main
 struct DaymarkApp: App {
-    @State private var plan = Planner()
+    @State private var plan = Planner.shared
+
+    init() {
+        if !CommandLine.arguments.contains("--demo") { AlertActions.prepare() }
+    }
+
     var body: some Scene {
         #if os(macOS)
             Window("Daymark", id: "main") {
@@ -250,6 +255,7 @@ struct AddButton: View {
                 TextField("Search", text: Bindable(plan).query).textFieldStyle(.roundedBorder).padding(.horizontal)
                     .padding(.top, 8)
                 MiniMonth()
+                JoinNow()
                 Agenda(searching: !plan.query.isEmpty)
                 HStack {
                     Button("Open Daymark", systemImage: "macwindow") { showMain() }.labelStyle(.iconOnly)
