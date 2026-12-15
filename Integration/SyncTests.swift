@@ -36,6 +36,36 @@
             } catch CalendarFailure.changed {}
         }
 
+        @Test func attachmentLifecycle() async throws {
+            let input = URL.applicationSupportDirectory.appending(path: UUID().uuidString + ".txt")
+            try FileManager.default.createDirectory(
+                at: input.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let data = Data("Synthetic attachment".utf8)
+            try data.write(to: input, options: .atomic)
+            defer { try? FileManager.default.removeItem(at: input) }
+            let copy = try await Attachment.copy(input)
+            defer { copy.removeCopy() }
+            #expect(try Data(contentsOf: copy.url) == data)
+            let abandoned = try await Attachment.copy(input)
+            do {
+                let draft = DraftFiles()
+                draft.copies = [copy, abandoned]
+                draft.keep([copy.id])
+            }
+            #expect(!FileManager.default.fileExists(atPath: abandoned.url.path))
+            let plan = Planner()
+            let entry = Entry(title: "Reading", start: start, end: start.addingTimeInterval(3600), files: [copy])
+            try await plan.save(entry, replacing: nil)
+            let duplicate = entry.singleCopy()
+            try await plan.save(duplicate, replacing: nil)
+            try await plan.save(entry, replacing: entry, delete: true)
+            #expect(FileManager.default.fileExists(atPath: copy.url.path))
+            #expect(!ICalendar.encode([duplicate]).contains(copy.name))
+            try await plan.save(duplicate, replacing: duplicate, delete: true)
+            #expect(!FileManager.default.fileExists(atPath: copy.url.path))
+            #expect(try Data(contentsOf: input) == data)
+        }
+
         @Test func subscriptionAddressStorage() throws {
             let key = KeychainItem(service: "daymark-test", account: UUID().uuidString)
             defer { try? key.delete() }

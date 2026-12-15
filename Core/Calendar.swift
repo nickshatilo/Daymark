@@ -57,6 +57,12 @@ struct Source: Identifiable, Codable, Hashable {
     ]
 }
 
+struct Attachment: Codable, Hashable, Identifiable, Sendable {
+    var id = UUID()
+    let name: String
+    let size: Int
+}
+
 struct Entry: Identifiable, Codable, Hashable {
     var key = UUID().uuidString
     var calendar = "personal"
@@ -87,6 +93,7 @@ struct Entry: Identifiable, Codable, Hashable {
     var organizer: String?
     var guests: [String]?
     var reminderExternalID: String?
+    var files: [Attachment]?
     var priority: Int?
     var priorityMarks: String {
         guard task, let priority, priority > 0 else { return "" }
@@ -224,6 +231,10 @@ extension Entry {
                 return URL(string: text.replacingOccurrences(of: "&amp;", with: "&"))
             }
         }
+    }
+    mutating func addJitsiLink() {
+        guard url.isEmpty, meeting == nil, !task, !allDay else { return }
+        url = "https://meet.jit.si/Daymark-" + UUID().uuidString
     }
     var meeting: Meeting? {
         guard !task, !allDay else { return nil }

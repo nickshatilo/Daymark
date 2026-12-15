@@ -16,6 +16,8 @@ struct Editor: View {
     @State private var confirmDelete = false
     @State private var error: String?
     @State private var saving = false
+    @State private var addedFiles = DraftFiles()
+    @State private var copying = false
     @State private var templateSaved = false
     @FocusState private var focused: Bool
     init(_ edit: Edit) {
@@ -49,6 +51,7 @@ struct Editor: View {
                             .onChange(of: sentence) { _, value in
                                 var seed = edit.item
                                 seed.task = item.task
+                                seed.files = item.files
                                 seed.calendar =
                                     manualDestination.flatMap { id in
                                         plan.sources.first { $0.id == id && $0.task == seed.task }?.id
@@ -205,9 +208,19 @@ struct Editor: View {
                     }
                     Section {
                         if !item.isTodoist || !item.url.isEmpty { TextField("URL", text: $item.url) }
+                        if !item.task && !item.allDay && item.url.isEmpty && item.meeting == nil {
+                            Button("Create Jitsi Meet Link", systemImage: "video.badge.plus") { item.addJitsiLink() }
+                        }
                         TextField("Notes", text: $item.notes, axis: .vertical).lineLimit(2...6)
                     }
                 }.disabled(!writable)
+                if !plan.demo && writable && plan.source(item).local {
+                    AttachmentRows(item: $item, added: addedFiles, copying: $copying)
+                } else if item.files?.isEmpty == false {
+                    Text(
+                        "Attachments stay on this device. Choose a local calendar or remove the attachments before saving."
+                    ).foregroundStyle(.orange)
+                }
                 if let meeting = item.meeting {
                     Link("Join via " + meeting.name, destination: meeting.url)
                 }
@@ -233,6 +246,7 @@ struct Editor: View {
                         template.remote = false
                         template.recurring = false
                         template.excludedStarts = nil
+                        template.files = nil
                         template.done = false
                         template.organizer = nil
                         template.guests = nil
@@ -265,20 +279,23 @@ struct Editor: View {
                 .navigationTitle(new ? "New \(item.task ? "Task" : "Event")" : item.task ? "Task" : "Event")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(writable ? "Cancel" : "Close") { dismiss() }
+                        Button(writable ? "Cancel" : "Close") { dismiss() }.disabled(saving)
                     }
                     if writable {
                         ToolbarItem(placement: .confirmationAction) {
                             Button(new ? "Add" : "Save") {
                                 if series { confirmSave = true } else { commit() }
-                            }.disabled(!valid || saving)
-                                .confirmationDialog(
-                                    "Apply changes to repeating event", isPresented: $confirmSave,
-                                    titleVisibility: .visible
-                                ) {
-                                    Button("Only This Event") { commit() }
-                                    Button("This and Future Events") { commit(future: true) }
-                                }
+                            }.disabled(
+                                !valid || saving || copying
+                                    || (!plan.source(item).local && item.files?.isEmpty == false)
+                            )
+                            .confirmationDialog(
+                                "Apply changes to repeating event", isPresented: $confirmSave,
+                                titleVisibility: .visible
+                            ) {
+                                Button("Only This Event") { commit() }
+                                Button("This and Future Events") { commit(future: true) }
+                            }
                         }
                     }
                 }
@@ -287,7 +304,7 @@ struct Editor: View {
             focused = new
             confirmDelete = edit.requestDeletion
         }
-        .interactiveDismissDisabled(saving)
+        .interactiveDismissDisabled(saving || copying)
         #if os(macOS)
             .frame(width: 475, height: 630)
         #endif
@@ -393,6 +410,7 @@ struct Editor: View {
                 try await plan.save(
                     value, replacing: original, delete: delete, future: future,
                     localSeries: oneLocalOccurrence ? edit.localSeries : nil)
+                addedFiles.keep(plan.library.attachmentIDs)
                 dismiss()
             } catch { self.error = error.localizedDescription }
             saving = false

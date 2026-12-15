@@ -74,3 +74,20 @@ extension PlanningTests {
         #expect(copy.frequency == .none && !copy.remote && !copy.recurring && copy.repeatCount == nil)
     }
 }
+
+extension PlanningTests {
+    @Test func conferenceLinkCreation() {
+        var item = Entry(title: "Private", start: now, end: now.addingTimeInterval(3600))
+        var other = item
+        item.addJitsiLink()
+        other.addJitsiLink()
+        #expect(item.meeting?.name == "Jitsi Meet")
+        #expect(item.url != other.url && !item.url.contains(item.title))
+        let original = item.url
+        item.addJitsiLink()
+        #expect(item.url == original)
+        item.url = "https://example.org"
+        item.addJitsiLink()
+        #expect(item.url == "https://example.org")
+    }
+}

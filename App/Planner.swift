@@ -47,6 +47,7 @@ struct Library: Codable {
     var city: WeatherCity?
     var fahrenheit: Bool?
     var items = [Entry]()
+    var attachmentIDs: Set<UUID> { Set(items.flatMap { $0.files?.map(\.id) ?? [] }) }
     var extra = [Source]()
     var hidden = Set<String>()
     var sets = [String: Set<String>]()
@@ -433,6 +434,7 @@ final class Planner {
         localSeries: Entry? = nil
     ) async throws {
         let target = source(item)
+        guard target.local || item.files?.isEmpty != false else { throw CalendarFailure.unavailable }
         guard target.writable, target.task == item.task, original == nil || original?.remote == !target.local else {
             throw CalendarFailure.unavailable
         }
@@ -467,6 +469,10 @@ final class Planner {
                     }
                 })
             else { throw CalendarFailure.unavailable }
+            if !demo, let removed = original?.files, !removed.isEmpty {
+                let saved = library.attachmentIDs
+                for file in removed where !saved.contains(file.id) { file.removeCopy() }
+            }
         } else {
             if delete, let original {
                 try await accounts.delete(original, future: future)

@@ -1,0 +1,25 @@
+# Daymark feature coverage
+
+Daymark is an independent open-source calendar. This checklist describes the 0.3.0 source and the parts of the [Mac](https://flexibits.com/fantastical/help) and [iOS](https://flexibits.com/fantastical-ios/help) guides it covers. A build or simulator check alone cannot establish that an account service, physical device or OS extension works end to end.
+
+| Area | Implemented and checked | Still open |
+| --- | --- | --- |
+| [Views](https://flexibits.com/fantastical/help/calendar-views) | Agenda, Day, Week, Month, Quarter, Year and Tasks. Checked Mac toolbar widths, compared one live week and captured fictional iPhone views. | Full visual and interaction comparison across sizes, iPad and accessibility settings. |
+| Accounts | Mac read comparison with system calendars. Simulator create, update, conflict detection, delete, reminder completion and repeating series changes in two stores. | Provider-specific sign-in, provider-to-provider propagation tests, account sharing and advanced invitation controls. |
+| Feeds and external tasks | HTTPS and webcal subscriptions, conditional refresh, iCalendar exceptions and Todoist active task editing. Checked a public holiday feed and mocked Todoist responses. | Live Todoist account testing, additional task services, full RFC 5545 and provider-specific recurrence rules. |
+| [Quick entry](https://flexibits.com/fantastical/help/adding-events-and-tasks) | English dates and times, quoted titles, lists and calendars, alerts, priorities, some repeats and ranges. Unit tested against example sentences. | Other languages, contact lookup, free-form invitees, ambiguous dates and compound phrases. |
+| [Editing](https://flexibits.com/fantastical/help/editing-events-and-tasks) | Drag to reschedule, desktop edge resizing, templates, occurrences, local alerts and snoozing. Simulator verified individual edits. | Full-series shifting of exclusions, local recurring tasks, multiple alert editing and on-device notification delivery tests. |
+| [Mirroring](https://flexibits.com/fantastical/help/calendar-mirroring) | Saved one-way rules and manual batch review, including stale preview detection. Tested on two temporary simulator calendars. | Automatic background runs, cross-device rule sync, provider-specific marker retention. |
+| [Attachments](https://flexibits.com/fantastical/help/attachments) | Local file copies, preview and sharing. Simulator tested draft cleanup, duplicate retention and export omission. | Provider uploads, received attachments, end-to-end Quick Look and sharing checks. |
+| [Conferencing](https://flexibits.com/fantastical/help/conference-call-support) | Join controls and Jitsi room URL generation. Tested URL recognition and preservation. | Creating authenticated Zoom, Google Meet, Webex and Teams meetings. |
+| [Openings](https://flexibits.com/fantastical/help/openings) and [polls](https://flexibits.com/fantastical/help/proposals) | Visible-calendar free windows, self-hosted booking and poll pages, guest calendar download, reviewed organizer draft. Loopback API tests cover overlapping reservations and response privacy. | Hosted deployment, end-to-end HTTPS client test, live calendar updates, email, guest identity, rescheduling and automatic calendar writes. |
+| [Widgets](https://flexibits.com/fantastical-ios/help/widgets) and [Live Activities](https://flexibits.com/fantastical-ios/help/live-activities) | Nine designs, 22 widget family combinations rendered by tests, ActivityKit start and end on simulator. | Gallery and real Lock Screen placement, refresh behavior, physical Dynamic Island and background activity updates. |
+| Apple Watch | Embedded watch companion, complications and opt-in paired edits. Watch target built and phone-side handler tested. | Runtime testing with a paired watch, watch face placement and complication refresh. |
+| [Sets](https://flexibits.com/fantastical/help/calendar-sets), [Focus](https://flexibits.com/fantastical/help/focus-filters) and [Shortcuts](https://flexibits.com/fantastical/help/app-shortcuts) | Filters and manual selection restoration tested. Intent and share extension targets built. | Live Focus transitions, Siri, Shortcuts and system share sheet workflows. |
+| [Printing](https://flexibits.com/fantastical/help/printing), weather and [travel](https://flexibits.com/fantastical/help/travel-time) | Paginated agenda PDF tested. Forecast display, manual route estimates and departure alerts available. | Calendar grid printing, physical printer tests, live traffic and automatic location-based departures. |
+
+Other gaps include email forwarding, RSVP pages, team scheduling, webhooks, global shortcut customization, cloud settings sync, notarized public binaries and App Store distribution.
+
+## Reproducing checks
+
+See [Development](../README.md#development) for Swift and simulator tests and the [scheduling guide](../Scheduling/README.md) for backend tests. Use fictional events for screenshots, test write operations in a disposable simulator, and keep real account credentials and calendar contents out of logs, fixtures and issues.
