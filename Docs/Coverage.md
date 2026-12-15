@@ -22,4 +22,4 @@ Other gaps include email forwarding, RSVP pages, team scheduling, webhooks, glob
 
 ## Reproducing checks
 
-See [Development](../README.md#development) for Swift and simulator tests and the [scheduling guide](../Scheduling/README.md) for backend tests. Use fictional events for screenshots, test write operations in a disposable simulator, and keep real account credentials and calendar contents out of logs, fixtures and issues.
+See [Development](Development.md) for Swift and simulator tests and the [scheduling guide](../Scheduling/README.md) for backend tests. Use fictional events for screenshots, test write operations in a disposable simulator, and keep real account credentials and calendar contents out of logs, fixtures and issues.

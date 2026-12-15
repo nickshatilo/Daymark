@@ -13,4 +13,4 @@ Daymark is an independent implementation. The app uses its own source, icon and 
 
 A live Mac comparison also informed the narrow Week toolbar, sidebar visibility, task pane, date navigation, hidden items, duplicate handling, and refresh controls. This repository contains no recordings or calendar data from that comparison.
 
-The repository screenshots show Daymark running with the demo argument. Use fictional data for future captures.
+The screenshots use fictional data. The Mac examples show Daymark’s SwiftUI views with a sample week. The widget preview groups three widget views together. The iPhone images come from the iPhone Duo simulator running in demo mode. Use fictional data for future captures.
