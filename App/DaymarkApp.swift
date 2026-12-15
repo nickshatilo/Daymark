@@ -118,7 +118,12 @@ struct AddButton: View {
     struct Desktop: View {
         @Environment(Planner.self) private var plan
         @FocusState private var find: Bool
+        @State private var windowWidth: CGFloat = 1280
         @State private var narrow = false
+        private var compactPicker: Bool {
+            // Agenda and Tasks add a sixth segment. Leave room for Search.
+            windowWidth < (plan.mode == .agenda || plan.mode == .tasks ? 960 : 870)
+        }
         var body: some View {
             @Bindable var plan = plan
             HStack(spacing: 0) {
@@ -174,7 +179,10 @@ struct AddButton: View {
                 .onChange(of: plan.searchRequest) { _, _ in find = true }
                 .background(
                     GeometryReader { proxy in
-                        Color.clear.onChange(of: proxy.size.width, initial: true) { _, width in narrow = width < 870 }
+                        Color.clear.onChange(of: proxy.size.width, initial: true) { _, width in
+                            windowWidth = width
+                            narrow = width < 870
+                        }
                     }
                 )
                 .toolbar {
@@ -189,14 +197,18 @@ struct AddButton: View {
                         }
                     }
                     ToolbarItem(placement: .navigation) { AddButton() }
-                    ToolbarItem(placement: .navigation) { Arrows(today: true) }
+                    ToolbarItemGroup(placement: .navigation) {
+                        Button("Previous", systemImage: "chevron.left") { plan.step(-1) }
+                        Button("Today") { plan.today() }
+                        Button("Next", systemImage: "chevron.right") { plan.step(1) }
+                    }
                     ToolbarItem(placement: .navigation) {
                         Button("Show Tasks", systemImage: plan.showTasks ? "checkmark.circle.fill" : "checkmark") {
                             plan.showTasks.toggle()
                         }
                     }
                     ToolbarItem(placement: .principal) {
-                        if narrow {
+                        if compactPicker {
                             Picker("View", selection: $plan.mode) {
                                 ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                             }.pickerStyle(.menu).labelsHidden()
