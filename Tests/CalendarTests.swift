@@ -195,3 +195,60 @@ extension CalendarTests {
         #expect(yearly.title == "Birthday" && yearly.start == date(2027, 5, 16, 12))
     }
 }
+
+extension CalendarTests {
+    @Test func localSeriesExceptionRoundTrip() throws {
+        var series = parse("Team every Wednesday at 9am for 4 sessions")
+        series.zone = c.timeZone.identifier
+        series.alertMinutes = 15
+        let span = DateInterval(start: now, end: date(2027, 2, 1))
+        let original = series.occurrences(in: span, using: c)
+        let second = try #require(original.dropFirst().first)
+        var changed = second
+        changed.title = "Different time"
+        changed.start = c.add(1, .hour, to: second.start)
+        changed.end = c.add(1, .hour, to: second.end)
+        let edited = try #require(series.replacingOccurrence(second, with: changed))
+        #expect(edited.count == 2)
+        #expect(edited.last?.frequency == Period.none && edited.last?.excludedStarts == nil)
+        #expect(LocalAlert.upcoming(edited, muted: [], now: now, calendar: c).count == 4)
+        let imported = ICalendar.decode(ICalendar.encode(edited), calendar: "home")
+        #expect(imported.skipped == 0)
+        let items = imported.entries.flatMap { $0.occurrences(in: span, using: c) }
+        #expect(items.count == 4 && items.contains { $0.start == changed.start })
+        #expect(!items.contains { $0.start == second.start })
+        let trimmed = try #require(series.replacingOccurrence(second, with: nil, deleteFuture: true))
+        #expect(trimmed.flatMap { $0.occurrences(in: span, using: c) }.map(\.start) == [series.start])
+        #expect(series.replacingOccurrence(changed, with: nil) == nil)
+    }
+
+    @Test func feedMovesAndExcludesOccurrences() throws {
+        let ics = """
+            BEGIN:VCALENDAR
+            BEGIN:VEVENT
+            UID:morning
+            DTSTART:20261215T090000Z
+            DTEND:20261215T100000Z
+            RRULE:FREQ=DAILY;COUNT=6
+            EXDATE:20261216T090000Z,20261217T090000Z
+            EXDATE:20261218T090000Z
+            SUMMARY:Morning
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:morning
+            RECURRENCE-ID:20261219T090000Z
+            DTSTART:20261219T110000Z
+            SUMMARY:Late
+            END:VEVENT
+            END:VCALENDAR
+            """
+        let batch = ICalendar.decode(ics, calendar: "feed", stableKeys: true)
+        #expect(batch.skipped == 0 && batch.entries.count == 2)
+        #expect(Set(batch.entries.map(\.key)).count == 2)
+        let items = batch.entries.flatMap { $0.occurrences(in: DateInterval(start: now, end: date(2027, 1, 1))) }
+        #expect(
+            items.map(\.start).sorted() == [date(2026, 12, 15, 9), date(2026, 12, 19, 11), date(2026, 12, 20, 9)])
+        let invalid = ics.replacingOccurrences(of: "20261218T090000Z", with: "invalid")
+        #expect(ICalendar.decode(invalid, calendar: "feed").skipped == 1)
+    }
+}

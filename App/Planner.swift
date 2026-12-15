@@ -26,6 +26,7 @@ struct Edit: Identifiable {
     var item: Entry
     var original: Entry?
     var requestDeletion = false
+    var localSeries: Entry?
 }
 
 struct Library: Codable {
@@ -209,10 +210,6 @@ final class Planner {
         guard let drag, tokens.contains(drag.token), source(drag.entry).writable else { return false }
         self.drag = nil
         let original = drag.entry
-        if original.frequency != .none {
-            problem = "Edit the series start in the event editor to move a repeating local event."
-            return false
-        }
         var copy = original
         if copy.undated {
             copy.undated = false
@@ -234,7 +231,8 @@ final class Planner {
             copy.end = copy.start.addingTimeInterval(
                 original.allDay ? 3600 : original.end.timeIntervalSince(original.start))
         }
-        edit = Edit(item: copy, original: original)
+        open(original)
+        edit?.item = copy
         return true
     }
     var problem: String?
@@ -401,8 +399,8 @@ final class Planner {
         edit = Edit(item: item)
     }
     func open(_ item: Entry) {
-        let original = item.remote ? item : library.items.first { $0.key == item.key } ?? item
-        edit = Edit(item: original, original: original)
+        let parent = !item.remote && item.frequency != .none ? library.items.first { $0.key == item.key } : nil
+        edit = Edit(item: item, original: item, localSeries: parent)
     }
 
     @discardableResult
@@ -429,7 +427,10 @@ final class Planner {
         }
     }
 
-    func save(_ item: Entry, replacing original: Entry?, delete: Bool = false, future: Bool = false) async throws {
+    func save(
+        _ item: Entry, replacing original: Entry?, delete: Bool = false, future: Bool = false,
+        localSeries: Entry? = nil
+    ) async throws {
         let target = source(item)
         guard target.writable, target.task == item.task, original == nil || original?.remote == !target.local else {
             throw CalendarFailure.unavailable
@@ -445,12 +446,22 @@ final class Planner {
                 guard try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
                 else { throw AlertError.denied }
             }
-            if let original, !library.items.contains(original) { throw CalendarFailure.changed }
+            if let saved = localSeries ?? original, !library.items.contains(saved) { throw CalendarFailure.changed }
+            let replacements: [Entry]
+            if let localSeries, let original {
+                guard
+                    let changed = localSeries.replacingOccurrence(
+                        original, with: delete ? nil : item, deleteFuture: future)
+                else { throw CalendarFailure.changed }
+                replacements = changed
+            } else {
+                replacements = delete ? [] : [item]
+            }
             guard
                 change({ lib in
                     lib.items.removeAll { $0.key == item.key }
+                    lib.items.append(contentsOf: replacements)
                     if !delete {
-                        lib.items.append(item)
                         if focusName == nil { lib.hidden.remove(item.calendar) }
                     }
                 })

@@ -20,7 +20,7 @@ struct ItemActions: View {
                     && !$0.id.hasPrefix("todoist:")
             }
             if !targets.isEmpty {
-                Menu(item.frequency == .none ? "Move to" : "Move Entire Series to") {
+                Menu("Move to") {
                     ForEach(targets) { target in
                         Button(target.title + " · " + target.account) {
                             plan.open(item)
@@ -46,7 +46,7 @@ struct ItemActions: View {
         }
         if source.writable {
             Button(
-                item.frequency == .none ? "Delete…" : "Delete Entire Series…", systemImage: "trash",
+                "Delete…", systemImage: "trash",
                 role: .destructive
             ) {
                 plan.open(item)

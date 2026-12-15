@@ -74,6 +74,7 @@ struct Entry: Identifiable, Codable, Hashable {
     var repeatInterval: Int?
     var repeatCount: Int?
     var repeatUntil: Date?
+    var excludedStarts: Set<Date>?
     var extraWeekdays: Set<Int>?
     var alertMinutes: Int?
     var travelMinutes: Int?
@@ -130,7 +131,7 @@ struct Entry: Identifiable, Codable, Hashable {
                     allDay
                     ? c.add(days, to: copy.start)
                     : copy.start.addingTimeInterval(end.timeIntervalSince(start))
-                if copy.intersects(range) { results.append(copy) }
+                if excludedStarts?.contains(copy.start) != true && copy.intersects(range) { results.append(copy) }
             }
             cycle += 1
         }
@@ -254,6 +255,27 @@ extension Entry {
         return copy
     }
 
+    /// Detach one saved occurrence, or remove this and all later instances.
+    /// Keep COUNT anchored to the original series even after excluding a date.
+    func replacingOccurrence(_ original: Entry, with replacement: Entry?, deleteFuture: Bool = false) -> [Entry]? {
+        guard !remote, !task, frequency != .none, original.key == key,
+            !deleteFuture || replacement == nil,
+            occurrences(in: DateInterval(start: original.start, duration: 1)).contains(original)
+        else { return nil }
+        var parent = self
+        if deleteFuture {
+            if original.start == start { return [] }
+            parent.repeatCount = nil
+            parent.repeatUntil = original.start.addingTimeInterval(-1)
+            parent.excludedStarts = excludedStarts?.filter { $0 < original.start }
+        } else {
+            parent.excludedStarts = (excludedStarts ?? []).union([original.start])
+        }
+        var result = parent.repeatCount == 1 ? [] : [parent]
+        if let replacement { result.append(replacement.singleCopy()) }
+        return result
+    }
+
     func singleCopy() -> Self {
         var copy = self
         copy.key = UUID().uuidString
@@ -268,6 +290,7 @@ extension Entry {
         copy.extraWeekdays = nil
         copy.repeatInterval = nil
         copy.repeatUntil = nil
+        copy.excludedStarts = nil
         copy.repeatCount = nil
         return copy
     }

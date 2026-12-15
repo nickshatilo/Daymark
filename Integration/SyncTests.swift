@@ -12,6 +12,30 @@
         private let c = Calendar.planner
         private var start: Date { c.at(12, on: c.add(1, to: .now)) }
 
+        @Test func localOccurrenceEditAndStaleDraft() async throws {
+            let plan = Planner(publishes: false, demo: true)
+            let parent = Entry(
+                title: "Reading", start: start, end: start.addingTimeInterval(3600), frequency: .daily, repeatCount: 4
+            )
+            try await plan.save(parent, replacing: nil)
+            let second = try #require(plan.items(c.add(1, to: start)).first { $0.key == parent.key })
+            plan.open(second)
+            let edit = try #require(plan.edit)
+            #expect(edit.localSeries == parent && edit.item.start == second.start)
+            var replacement = edit.item
+            replacement.title = "Field trip"
+            try await plan.save(replacement, replacing: second, localSeries: edit.localSeries)
+            #expect(plan.visible.filter { $0.key == parent.key }.count == 3)
+            #expect(
+                plan.visible.contains {
+                    $0.title == "Field trip" && $0.start == second.start && $0.frequency == .none
+                })
+            do {
+                try await plan.save(replacement, replacing: second, localSeries: edit.localSeries)
+                Issue.record("A stale local draft was accepted")
+            } catch CalendarFailure.changed {}
+        }
+
         @Test func subscriptionAddressStorage() throws {
             let key = KeychainItem(service: "daymark-test", account: UUID().uuidString)
             defer { try? key.delete() }

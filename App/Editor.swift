@@ -10,6 +10,8 @@ struct Editor: View {
     #endif
     @State private var sentence = ""
     @State private var manualDestination: String?
+    @State private var entireLocalSeries = false
+    private var oneLocalOccurrence: Bool { edit.localSeries != nil && !entireLocalSeries }
     @State private var confirmSave = false
     @State private var confirmDelete = false
     @State private var error: String?
@@ -68,10 +70,31 @@ struct Editor: View {
                         item.undated = false
                     }
                 }
+                if let parent = edit.localSeries {
+                    Section {
+                        Picker(
+                            "Apply to",
+                            selection: Binding(
+                                get: { entireLocalSeries },
+                                set: { all in
+                                    entireLocalSeries = all
+                                    item = all ? parent : edit.item
+                                })
+                        ) {
+                            Text("Only this event").tag(false)
+                            Text("Entire series").tag(true)
+                        }.disabled(item != (entireLocalSeries ? parent : edit.item) || saving)
+                    } footer: {
+                        Text(
+                            entireLocalSeries
+                                ? "Editing the series from its first date. Previously detached events stay separate."
+                                : "Saving creates a separate event on this date. Switch scope before making changes.")
+                    }
+                }
                 if let original = edit.original {
                     Section {
                         #if os(iOS)
-                            if item == original { TrackEvent(entry: original) }
+                            if item == original && !entireLocalSeries { TrackEvent(entry: original) }
                             if original.remote && !original.task {
                                 Button("System Details & Invitations", systemImage: "person.2") {
                                     do { occurrence = try SystemOccurrence(original) } catch {
@@ -94,7 +117,7 @@ struct Editor: View {
                         Button(hidden ? "Unhide Item" : "Hide Item", systemImage: hidden ? "eye" : "eye.slash") {
                             plan.setHidden(original, hidden: !hidden)
                             dismiss()
-                        }.disabled(item != edit.item || saving)
+                        }.disabled(item != edit.item || entireLocalSeries || saving)
                     }
                 }
                 Group {
@@ -209,6 +232,7 @@ struct Editor: View {
                         template.key = UUID().uuidString
                         template.remote = false
                         template.recurring = false
+                        template.excludedStarts = nil
                         template.done = false
                         template.organizer = nil
                         template.guests = nil
@@ -223,15 +247,15 @@ struct Editor: View {
                     }.confirmationDialog(
                         "Delete \(item.title)?", isPresented: $confirmDelete, titleVisibility: .visible
                     ) {
-                        if series {
+                        if series || oneLocalOccurrence {
                             Button("Delete This and Future Events", role: .destructive) {
                                 commit(delete: true, future: true)
                             }
                         }
                         Button(
-                            series
+                            series || oneLocalOccurrence
                                 ? "Delete Only This Event"
-                                : item.frequency != .none ? "Delete Entire Series" : "Delete", role: .destructive
+                                : edit.localSeries != nil ? "Delete Entire Series" : "Delete", role: .destructive
                         ) {
                             commit(delete: true)
                         }
@@ -310,7 +334,7 @@ struct Editor: View {
                 }
             }
         }
-        if item.isTodoist && item.frequency == .none {
+        if oneLocalOccurrence || (item.isTodoist && item.frequency == .none) {
             EmptyView()
         } else if new || !item.remote {
             if !item.task || !plan.source(item).local {
@@ -342,7 +366,9 @@ struct Editor: View {
     private func commit(delete: Bool = false, future: Bool = false) {
         guard !saving else { return }
         saving = true
-        var value = delete ? (edit.original ?? edit.item) : item
+        let original = entireLocalSeries ? edit.localSeries : edit.original
+        var value = delete ? (original ?? edit.item) : item
+        if value.frequency == .none { value.excludedStarts = nil }
         if !value.task { value.priority = nil }
         if value.isTodoist && !delete {
             if (value.priority ?? 0) != 0 {
@@ -364,7 +390,9 @@ struct Editor: View {
         if value.task && !value.undated { value.end = value.start.addingTimeInterval(1800) }
         Task {
             do {
-                try await plan.save(value, replacing: edit.original, delete: delete, future: future)
+                try await plan.save(
+                    value, replacing: original, delete: delete, future: future,
+                    localSeries: oneLocalOccurrence ? edit.localSeries : nil)
                 dismiss()
             } catch { self.error = error.localizedDescription }
             saving = false

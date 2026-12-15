@@ -134,7 +134,12 @@ enum ICalendar {
             if !item.notes.isEmpty { lines.append("DESCRIPTION:" + escape(item.notes)) }
             if !item.location.isEmpty { lines.append("LOCATION:" + escape(item.location)) }
             if !item.url.isEmpty { lines.append("URL:" + item.url.filter { !$0.isNewline }) }
-            if item.frequency != .none { lines.append(rule(for: item, zone: zone)) }
+            if item.frequency != .none {
+                lines.append(rule(for: item, zone: zone))
+                for start in (item.excludedStarts ?? []).sorted() {
+                    lines.append("EXDATE" + params + ":" + stamp(start, allDay: item.allDay, zone: zone))
+                }
+            }
             lines.append("END:VEVENT")
         }
         lines.append("END:VCALENDAR")
@@ -175,6 +180,7 @@ enum ICalendar {
     static func decode(_ text: String, calendar: String, stableKeys: Bool = false) -> Batch {
         var batch = Batch()
         var events = [[String: Field]]()
+        var exclusions = [Int: [Field]]()
         var fields = [String: Field]()
         let unfolded = text.replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\n ", with: "", options: .literal).replacingOccurrences(
@@ -194,17 +200,35 @@ enum ICalendar {
             } else if line == "END:VALARM" {
                 inAlarm = false
             } else if reading && !inAlarm, let field = Field(String(line)) {
+                if field.name == "EXDATE" {
+                    exclusions[events.count, default: []].append(field)
+                    continue
+                }
                 if field.name == "RRULE", fields["RRULE"] != nil { fields["multipleRules"] = field }
                 fields[field.name] = field
             }
         }
-        let exceptions = Set(events.filter { $0["RECURRENCE-ID"] != nil }.compactMap { $0["UID"]?.value })
+        var overrides = [String: Set<Date>]()
+        var unsupported = Set<String>()
         for fields in events {
+            guard let id = fields["UID"]?.value, let instance = fields["RECURRENCE-ID"] else { continue }
+            guard let date = instance.date,
+                !instance.parameters.contains(where: { $0.uppercased().hasPrefix("RANGE=") }),
+                fields["RRULE"] == nil
+            else {
+                unsupported.insert(id)
+                continue
+            }
+            overrides[id, default: []].insert(date)
+        }
+        for (index, fields) in events.enumerated() {
+            let uid = fields["UID"]?.value
+            let instance = fields["RECURRENCE-ID"]
             guard let first = fields["DTSTART"], let start = first.date,
                 fields["STATUS"]?.value != "CANCELLED", fields["multipleRules"] == nil, fields["EXRULE"] == nil,
                 fields["DURATION"] == nil,
-                fields["RDATE"] == nil, fields["EXDATE"] == nil, fields["RECURRENCE-ID"] == nil,
-                !exceptions.contains(fields["UID"]?.value ?? "")
+                fields["RDATE"] == nil, instance == nil || uid != nil,
+                !unsupported.contains(uid ?? "")
             else {
                 batch.skipped += 1
                 continue
@@ -226,8 +250,33 @@ enum ICalendar {
                 batch.skipped += 1
                 continue
             }
+            if entry.frequency != .none {
+                var excluded = uid.flatMap { overrides[$0] } ?? []
+                var malformed = false
+                for field in exclusions[index] ?? [] {
+                    let prefix = (["EXDATE"] + field.parameters).joined(separator: ";") + ":"
+                    for raw in field.value.components(separatedBy: ",") {
+                        guard (raw.count == 8) == allDay, let date = Field(prefix + raw)?.date else {
+                            malformed = true
+                            break
+                        }
+                        excluded.insert(date)
+                    }
+                }
+                if malformed {
+                    batch.skipped += 1
+                    continue
+                }
+                if !excluded.isEmpty { entry.excludedStarts = excluded }
+            } else if exclusions[index] != nil {
+                batch.skipped += 1
+                continue
+            }
             if stableKeys {
-                let identity = fields["UID"]?.value ?? (entry.title + "|" + first.value)
+                var identity = uid ?? (entry.title + "|" + first.value)
+                if let original = instance?.date {
+                    identity += "|occurrence|" + String(original.timeIntervalSince1970)
+                }
                 let digest = SHA256.hash(data: Data(identity.utf8))
                 entry.key = calendar + ":" + Data(digest).base64EncodedString()
                 entry.free = fields["TRANSP"]?.value == "TRANSPARENT"
