@@ -36,6 +36,10 @@ Under Manage Calendars â†’ Todoist, enter your personal API token from Todoistâ€
 
 Select a Todoist project in the new task editor or set an explicit default. Daymark can create, edit, complete and delete active tasks. It checks the current server copy before modifying a task. Complete tasks using the checkbox in the agenda or task list. Use Todoist to remove a due date, change recurrence, move projects, manage alerts or reopen completed tasks. Disconnect removes the Keychain entry and local project selection. It leaves tasks in Todoist. This integration needs a connection, and local templates made from tasks remain until removed.
 
+## Booking links and polls
+
+Use [the optional self-hosted scheduling service](Scheduling/README.md) to publish selected times from Openings. Guests can book an available slot or vote in a poll, then download a confirmed event. The organizer refreshes responses and reviews a draft before saving it. Only the proposed title and times leave the app. Published times are snapshots and do not follow later calendar edits. No service is hosted by this project.
+
 ## Shortcuts and Focus
 
 Use Shortcuts to show a date and view, search, draft an item from text, change or list calendar sets, or find visible calendars, daily schedules, overdue tasks, open tasks and the next item. Drafts require review and saving in Daymark. Find Calendar Items returns text and requires device authentication. Queries are limited to the loaded calendar range.
@@ -92,7 +96,7 @@ Local entries, sets, defaults, templates and optional weather preferences live i
 
 Calendar file import handles UTF-8 .ics files up to 5 MB with basic VEVENT dates, titles, locations, notes, URLs and simple daily, weekly, monthly or yearly recurrence. It imports copies into Personal. Reimporting creates duplicates. Review the skipped count. Supported repeat rules can include INTERVAL, COUNT or UNTIL, and BYDAY for weekly series. Exceptions, duration-only events, unknown time zones and more complex rules are skipped. Local monthly repeats clamp to the last day of a short month. Export includes locally created and imported events, including hidden ones. Subscriptions are excluded. It omits tasks, account calendars, attendees, attachments and alarms.
 
-Daymark supports simple English quick entry. Local series edits affect the whole series. Use the provider calendar to change existing account recurrence rules or manage invitation features that the system editor does not expose. Local tasks do not repeat. System calendar and reminder alerts depend on the provider and OS notification settings. Direct provider sign-in, account-independent settings sync, external task services beyond Todoist, a custom invitation editor, native conference creation, scheduling polls, public booking pages, live traffic departure updates and Quick Look are outside this release.
+Daymark supports simple English quick entry. Local series edits affect the whole series. Use the provider calendar to change existing account recurrence rules or manage invitation features that the system editor does not expose. Local tasks do not repeat. System calendar and reminder alerts depend on the provider and OS notification settings. Direct provider sign-in, account-independent settings sync, external task services beyond Todoist, a custom invitation editor, native conference creation, live traffic departure updates and Quick Look are outside this release.
 
 ## Development
 

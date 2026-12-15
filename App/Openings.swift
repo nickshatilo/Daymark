@@ -10,6 +10,10 @@ struct Openings: View {
     @State private var weekends = false
     @State private var proposal = Set<DateInterval>()
     @State private var draft: Date?
+    @State private var confirmed: (String, ProposedSlot)?
+    private var coversWeek: Bool {
+        plan.range.start <= date && plan.c.add(7, to: plan.c.startOfDay(for: date)) <= plan.range.end
+    }
     private var days: [Date] {
         plan.c.days(date, count: 7).filter { weekends || !plan.c.isDateInWeekend($0) }
     }
@@ -35,7 +39,17 @@ struct Openings: View {
                         "Based on visible events in \(plan.selectionName). Select windows to share available times, or use + to draft a meeting at the start of a window."
                     )
                 }
-                if plan.loading || !plan.range.contains(date) {
+                if !plan.demo {
+                    Section {
+                        NavigationLink("Booking pages and polls") {
+                            SchedulingPages(windows: proposal, minutes: length) { title, slot in
+                                confirmed = (title, slot)
+                                dismiss()
+                            }
+                        }
+                    }
+                }
+                if plan.loading || !coversWeek {
                     ProgressView("Reading calendars…")
                 } else {
                     ForEach(days, id: \.self) { day in
@@ -76,11 +90,16 @@ struct Openings: View {
                 }
         }
         .onChange(of: date, initial: true) { _, value in
-            if !plan.range.contains(value) { plan.date = plan.c.startOfDay(for: value) }
+            if !coversWeek { plan.date = plan.c.startOfDay(for: value) }
         }
         .onChange(of: days.flatMap(ranges)) { _, current in proposal.formIntersection(current) }
         .onDisappear {
-            if let draft {
+            if let (title, slot) = confirmed {
+                plan.date = plan.c.startOfDay(for: slot.date)
+                plan.create(slot.date)
+                plan.edit?.item.title = title
+                plan.edit?.item.end = slot.finish
+            } else if let draft {
                 plan.date = plan.c.startOfDay(for: draft)
                 plan.create(draft)
                 plan.edit?.item.end = draft.addingTimeInterval(Double(length * 60))

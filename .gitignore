@@ -5,3 +5,8 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 *.xcarchive
+
+*.sqlite
+*.sqlite-*
+.env
+.env.*

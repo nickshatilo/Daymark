@@ -31,6 +31,7 @@
 		361BA2B6FD731B88E7C8ACEE /* Mac.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB1D124D409EAD6E4474F3B8 /* Mac.xcassets */; };
 		379A4FDC44CF6BDFCEFB9208 /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
 		3E2D0D157CB6491164780051 /* DaymarkWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FAD165061B41513C6BE17C42 /* DaymarkWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		49439AC53544A8C61D4BA4B5 /* SchedulingPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7839A3C3A4B040FB49B5EEC /* SchedulingPages.swift */; };
 		4D8C10C7D0EB364B50374881 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		4D969CA8A6684ACD25293B1A /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		4DE88F9A2EA09BC967CFAB87 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
@@ -85,6 +86,7 @@
 		B40F050FCDE9C775A8BF0419 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
 		B4A14F5C285669272B8E6289 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 		B5D9BFCFAB61AD8989ABB56D /* SubscriptionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 661A251BAF13200964D2BEA9 /* SubscriptionSettings.swift */; };
+		B9B271EA91D2DF39C583AD17 /* Scheduling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A74CB4AD4CCFB9DD4641904 /* Scheduling.swift */; };
 		BCB0AFC527C84F336D88A69B /* Availability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C87357A3A2C823621F0EFB1 /* Availability.swift */; };
 		BD4C2E789D2D6C2E1838298E /* MeetingButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */; };
 		BE9606CE8044811663452AA1 /* DaymarkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53117264731E5417B42F89F /* DaymarkApp.swift */; };
@@ -101,6 +103,7 @@
 		D5255D5AC13350C61A394D44 /* Timeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B435B78ECF5A94238CA711D7 /* Timeline.swift */; };
 		D58FF599445FA2A3E60B8351 /* RepeatOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */; };
 		D59619DA5AC3A9E87502EDF3 /* WidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */; };
+		D63C848073CBE5CD7BFE4E09 /* SchedulingPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7839A3C3A4B040FB49B5EEC /* SchedulingPages.swift */; };
 		D75CFBC3B7512F9345D08218 /* PrintSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */; };
 		D9156B57122A7C11616B96EC /* Openings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ED41936513987BB23A128CF /* Openings.swift */; };
 		DB3737AEE1C8DEB8F5B37681 /* DaymarkWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */; };
@@ -111,6 +114,7 @@
 		E1CACA3FCE25210E1E27E432 /* Mobile.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F6AB697EBCC12A3865A27226 /* Mobile.xcassets */; };
 		E2A244F3AD5A086CF4DECD7B /* SyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FCEA271BEC5A1A3B079AFA /* SyncTests.swift */; };
 		E74B46E34DF1D80BA8CE85C7 /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92FA4E0ABE038A8E940D90B /* Files.swift */; };
+		E87F83964552185FF7F107D1 /* Scheduling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A74CB4AD4CCFB9DD4641904 /* Scheduling.swift */; };
 		ECACC6DA89BBDDB33EFD88D2 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720ADE7A24E1873B043A1E16 /* WidgetData.swift */; };
 		F1B3AAB152D7F58532493157 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		F2F4C51652E988163DBC9F76 /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19998CA3464AD8BCDA96621C /* Sync.swift */; };
@@ -248,6 +252,7 @@
 		5CB989F26120F705268737FE /* DaymarkMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DaymarkMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5F4C74B32E6C24D92295A22E /* ItemActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemActions.swift; sourceTree = "<group>"; };
 		661A251BAF13200964D2BEA9 /* SubscriptionSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionSettings.swift; sourceTree = "<group>"; };
+		6A74CB4AD4CCFB9DD4641904 /* Scheduling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scheduling.swift; sourceTree = "<group>"; };
 		720ADE7A24E1873B043A1E16 /* WidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetData.swift; sourceTree = "<group>"; };
 		73DD88B1DBCD45F2F29DBB3E /* ICalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICalendar.swift; sourceTree = "<group>"; };
 		7886E291D87B6639651A7F0F /* WidgetsMobile.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WidgetsMobile.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -277,6 +282,7 @@
 		F24D081669FD9561DD50BA7C /* QuickAdd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAdd.swift; sourceTree = "<group>"; };
 		F4044D069EC73D3BA8EB4CC6 /* Grids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Grids.swift; sourceTree = "<group>"; };
 		F6AB697EBCC12A3865A27226 /* Mobile.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Mobile.xcassets; sourceTree = "<group>"; };
+		F7839A3C3A4B040FB49B5EEC /* SchedulingPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingPages.swift; sourceTree = "<group>"; };
 		FAD165061B41513C6BE17C42 /* DaymarkWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DaymarkWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calendar.swift; sourceTree = "<group>"; };
 		FFB449FD6AF63C18582ABD6D /* Complication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Complication.swift; sourceTree = "<group>"; };
@@ -304,6 +310,7 @@
 				3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */,
 				B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */,
 				C436B1C4D182A08532553CE0 /* Samples.swift */,
+				F7839A3C3A4B040FB49B5EEC /* SchedulingPages.swift */,
 				C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */,
 				661A251BAF13200964D2BEA9 /* SubscriptionSettings.swift */,
 				19998CA3464AD8BCDA96621C /* Sync.swift */,
@@ -375,6 +382,7 @@
 				52F4E13192E46FA6CD414BBA /* Feed.swift */,
 				73DD88B1DBCD45F2F29DBB3E /* ICalendar.swift */,
 				F24D081669FD9561DD50BA7C /* QuickAdd.swift */,
+				6A74CB4AD4CCFB9DD4641904 /* Scheduling.swift */,
 				32BE6DDF718AFB634D49E8E6 /* Todoist.swift */,
 			);
 			path = Core;
@@ -724,6 +732,8 @@
 				587F1C1B03CB90B8D3F3F24C /* QuickAdd.swift in Sources */,
 				C79C991733B857B163548808 /* RepeatOptions.swift in Sources */,
 				8D4391D40A2CA59ECB8ADCDB /* Samples.swift in Sources */,
+				E87F83964552185FF7F107D1 /* Scheduling.swift in Sources */,
+				D63C848073CBE5CD7BFE4E09 /* SchedulingPages.swift in Sources */,
 				DC54C148B741CC7615043523 /* Shortcuts.swift in Sources */,
 				6ADC92D4707CFC39A72A45C5 /* SubscriptionSettings.swift in Sources */,
 				7E5E1C8F604D5863FEDB70BA /* Sync.swift in Sources */,
@@ -778,6 +788,8 @@
 				25BD62FCB364A99F2F01397F /* QuickAdd.swift in Sources */,
 				D58FF599445FA2A3E60B8351 /* RepeatOptions.swift in Sources */,
 				D36EE8685396FF2205383B8D /* Samples.swift in Sources */,
+				B9B271EA91D2DF39C583AD17 /* Scheduling.swift in Sources */,
+				49439AC53544A8C61D4BA4B5 /* SchedulingPages.swift in Sources */,
 				A721E886AD18107B4B68168F /* Shortcuts.swift in Sources */,
 				B5D9BFCFAB61AD8989ABB56D /* SubscriptionSettings.swift in Sources */,
 				F2F4C51652E988163DBC9F76 /* Sync.swift in Sources */,

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daymark · Schedule a meeting</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7fa;color:#192034;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100%,620px);margin:5vh auto;padding:24px}
+header{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.03em}
+svg{width:32px;height:32px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.13;letter-spacing:-.045em;margin:28px 0 12px;overflow-wrap:anywhere}
+h2{font-size:16px;margin:22px 0 8px}
+p{margin:6px 0;color:#53617a}
+#zone{font-size:14px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+section label{position:relative}
+section input{position:absolute;opacity:0}
+span,button,#name{border-radius:11px;border:1px solid #d5deed;background:white;padding:12px;display:block;font:inherit;width:100%}
+span{color:#1854b4;text-align:center;cursor:pointer;font-size:15px}
+input:checked+span,button{background:#165cdc;border-color:#165cdc;color:white}
+input:focus-visible+span{outline:3px solid #67a7ff}
+button{margin-top:14px;cursor:pointer;font-weight:600}
+button:disabled{opacity:.5}
+#guest{display:block;margin:24px 0 6px;font-weight:600}
+#status{margin-top:18px;font-weight:500}
+@media(prefers-color-scheme:dark){body{background:#13151a;color:#f5f7fb}p{color:#acb8cc}span,#name{color:#c1d9ff;background:#202632;border-color:#344158}}
+</style>
+<main>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#165cdc"/><path d="M7 11h18M11 18l4 4 7-7" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Daymark</header>
+<h1 id="title">Schedule a meeting</h1>
+<p id="info"></p><p id="zone"></p>
+<form hidden>
+<div id="slots"></div>
+<label id="guest" for="name">Your name</label>
+<input id="name" autocomplete="name" required maxlength="80">
+<button>Submit</button>
+</form>
+<p id="status" role="status">Loading available times…</p>
+<a id="calendar" hidden download="Daymark.ics" style="color:inherit">Add to calendar</a>
+</main>
+<script src="/page.js"></script>
+</html>

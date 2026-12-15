@@ -31,6 +31,7 @@ struct Edit: Identifiable {
 struct Library: Codable {
     var feeds: [CalendarFeed]?
     var onDeviceEntries: [Entry] { items + (feeds ?? []).flatMap(\.entries) }
+    var schedulingServer: URL?
     var todoist: Bool?
     var watchWrites: Bool?
     var liveLead: Int?
