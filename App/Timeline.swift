@@ -46,6 +46,8 @@ struct Schedule: View {
                                     } label: {
                                         MonthLine(item: item, compact: narrow)
                                     }.buttonStyle(.plain)
+                                        .contextMenu { ItemActions(item: item) }
+                                        .onDrag { plan.beginDrag(item) }
                                 }
                             }.frame(maxWidth: .infinity)
                         }
@@ -133,6 +135,14 @@ struct TimeColumn: View {
                             }
                         }
                         .onDrag { plan.beginDrag(item) }
+                        .contextMenu { ItemActions(item: item) }
+                        #if os(macOS)
+                            .overlay {
+                                if item.canResize && plan.source(item).writable && height >= 24 && width >= 28 {
+                                    ResizeHandles(entry: item, day: date, hour: hour, color: color)
+                                }
+                            }
+                        #endif
                         .help(item.title + " · " + item.start.formatted(date: .omitted, time: .shortened))
                         .offset(x: CGFloat(slot.lane) * width, y: y(item.start))
                 }

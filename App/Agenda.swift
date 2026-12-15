@@ -235,9 +235,6 @@ struct AgendaRow: View {
                     "Open link")
             }
         }.buttonStyle(.plain).padding(.vertical, 6).onDrag { plan.beginDrag(item) }
-            .contextMenu {
-                let hidden = plan.library.hiddenItems?.contains(item.id) == true
-                Button(hidden ? "Unhide Item" : "Hide Item") { plan.setHidden(item, hidden: !hidden) }
-            }
+            .contextMenu { ItemActions(item: item) }
     }
 }

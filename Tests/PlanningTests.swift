@@ -48,3 +48,29 @@ extension PlanningTests {
         #expect(LocalAlert.upcoming([item], muted: [], now: now).isEmpty)
     }
 }
+
+extension PlanningTests {
+    @Test func resizingKeepsOtherEdgeAndMinimumDuration() {
+        let event = Entry(start: now, end: now.addingTimeInterval(3600))
+        let earlier = event.resizing(start: true, quarters: -2)
+        #expect(earlier.start == now.addingTimeInterval(-1800))
+        #expect(earlier.end == event.end)
+        #expect(event.resizing(start: true, quarters: 8).start == now.addingTimeInterval(2700))
+        #expect(event.resizing(start: false, quarters: -8).end == now.addingTimeInterval(900))
+        var local = event
+        local.frequency = .daily
+        #expect(local.resizing(start: true, quarters: 1) == local)
+    }
+
+    @Test func duplicateDoesNotCopyInviteesOrRecurrence() {
+        let item = Entry(
+            title: "Review", start: now, end: now.addingTimeInterval(3600),
+            frequency: .weekly, repeatCount: 6, remote: true, recurring: true, declined: true,
+            organizer: "Organizer", guests: ["Attendee"])
+        let copy = item.singleCopy()
+        #expect(copy.key != item.key)
+        #expect(copy.title == item.title && copy.start == item.start && copy.end == item.end)
+        #expect(copy.guests == nil && copy.organizer == nil && copy.declined == nil)
+        #expect(copy.frequency == .none && !copy.remote && !copy.recurring && copy.repeatCount == nil)
+    }
+}

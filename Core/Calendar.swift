@@ -231,3 +231,37 @@ extension Entry {
         declined != true && start <= now.addingTimeInterval(600) && end > now && meeting != nil
     }
 }
+
+extension Entry {
+    var canResize: Bool { !task && !allDay && frequency == .none }
+
+    func resizing(start leading: Bool, quarters: Int) -> Self {
+        guard canResize && quarters != 0 else { return self }
+        var copy = self
+        let shift = Double(quarters) * 900
+        let minimum = min(900, max(60, end.timeIntervalSince(start)))
+        if leading {
+            copy.start = min(start.addingTimeInterval(shift), end.addingTimeInterval(-minimum))
+        } else {
+            copy.end = max(end.addingTimeInterval(shift), start.addingTimeInterval(minimum))
+        }
+        return copy
+    }
+
+    func singleCopy() -> Self {
+        var copy = self
+        copy.key = UUID().uuidString
+        copy.remote = false
+        copy.recurring = false
+        copy.done = false
+        copy.organizer = nil
+        copy.guests = nil
+        copy.declined = nil
+        copy.frequency = .none
+        copy.extraWeekdays = nil
+        copy.repeatInterval = nil
+        copy.repeatUntil = nil
+        copy.repeatCount = nil
+        return copy
+    }
+}

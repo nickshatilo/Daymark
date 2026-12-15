@@ -229,7 +229,10 @@ struct Editor: View {
                     }
                 }
         }
-        .onAppear { focused = new }
+        .onAppear {
+            focused = new
+            confirmDelete = edit.requestDeletion
+        }
         .interactiveDismissDisabled(saving)
         #if os(macOS)
             .frame(width: 475, height: 630)

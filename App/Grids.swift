@@ -68,7 +68,9 @@ struct MonthCell: View {
                     plan.open(item)
                 } label: {
                     MonthLine(item: item, compact: compact, showTimes: showTimes)
-                }.buttonStyle(.plain).help(item.title).onDrag { plan.beginDrag(item) }
+                }.buttonStyle(.plain).help(item.title).onDrag { plan.beginDrag(item) }.contextMenu {
+                    ItemActions(item: item)
+                }
             }
             if items.count > count {
                 Button("+\(items.count-count) more") { showDay() }

@@ -25,6 +25,7 @@ struct Edit: Identifiable {
     var id = UUID()
     var item: Entry
     var original: Entry?
+    var requestDeletion = false
 }
 
 struct Library: Codable {
@@ -206,12 +207,16 @@ final class Planner {
             return false
         }
         var copy = original
+        if copy.undated {
+            copy.undated = false
+            copy.allDay = true
+        }
         if let quarter {
             copy.allDay = false
             copy.start = c.at(quarter / 4, quarter % 4 * 15, on: day)
         } else {
             copy.start =
-                original.allDay
+                copy.allDay
                 ? day
                 : c.at(c.component(.hour, from: original.start), c.component(.minute, from: original.start), on: day)
         }
