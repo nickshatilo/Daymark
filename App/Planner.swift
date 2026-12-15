@@ -28,6 +28,7 @@ struct Edit: Identifiable {
 }
 
 struct Library: Codable {
+    var todoist: Bool?
     var liveLead: Int?
     var hideLiveTitle: Bool?
     var muted: Set<String>?
@@ -75,6 +76,56 @@ final class Planner {
     var notificationIssue: String?
     let c = Calendar.planner
     let accounts = Accounts()
+    private let todoist = TodoistAccount()
+    private var todoistRevision = 0
+    private var todoistRead: Date?
+    private(set) var external = Snapshot()
+    var todoistIssue: String?
+
+    private func replaceTodoist(_ next: Snapshot) {
+        external = next
+        todoistRead = .now
+        todoistIssue = nil
+        rebuild()
+        publishWidgets()
+    }
+    func connectTodoist(_ token: String) async {
+        guard !demo && !locked && library.todoist != true else { return }
+        do {
+            let next = try await todoist.connect(token)
+            guard change({ $0.todoist = true }) else {
+                try await todoist.disconnect()
+                return
+            }
+            replaceTodoist(next)
+        } catch { todoistIssue = error.localizedDescription }
+    }
+    func disconnectTodoist() async {
+        guard !demo && !locked else { return }
+        todoistRevision += 1
+        do {
+            try await todoist.disconnect()
+            replaceTodoist(Snapshot())
+            change { lib in
+                lib.todoist = nil
+                lib.hidden = lib.hidden.filter { !$0.hasPrefix("todoist:") }
+                lib.sets = lib.sets.mapValues { $0.filter { !$0.hasPrefix("todoist:") } }
+                if lib.taskDefault?.hasPrefix("todoist:") == true { lib.taskDefault = nil }
+            }
+        } catch { todoistIssue = error.localizedDescription }
+    }
+    private func refreshTodoist(force: Bool) async {
+        guard !demo && library.todoist == true else { return }
+        if !force, let todoistRead, Date.now.timeIntervalSince(todoistRead) < 60 { return }
+        todoistRevision += 1
+        let request = todoistRevision
+        do {
+            let next = try await todoist.load()
+            if request == todoistRevision && library.todoist == true { replaceTodoist(next) }
+        } catch {
+            if request == todoistRevision { todoistIssue = error.localizedDescription }
+        }
+    }
     let demo: Bool
     private let file = URL.applicationSupportDirectory.appending(path: "Daymark/library.json")
     var forecast = [Date: Forecast]()
@@ -175,7 +226,7 @@ final class Planner {
         return true
     }
     var problem: String?
-    var sources: [Source] { Source.offline + library.extra + snapshot.sources }
+    var sources: [Source] { Source.offline + library.extra + snapshot.sources + external.sources }
     private(set) var focusName: String?
     var focusIDs: Set<String>? { focusName.map { library.sets[$0] ?? [] } }
     func setFocus(_ name: String?) {
@@ -239,6 +290,7 @@ final class Planner {
         loading = false
         rebuild()
         publishWidgets()
+        await refreshTodoist(force: refresh)
         if publishes { await loadWeather(force: refresh) }
     }
 
@@ -249,7 +301,9 @@ final class Planner {
 
     private func rebuild() {
         let window = range
-        let entries = library.items.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
+        let entries =
+            library.items.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
+            + external.entries
         var seen = Set<String>()
         let included = selected
         visible = entries.filter { item in
@@ -303,7 +357,10 @@ final class Planner {
         let preferred =
             task ? library.taskDefault ?? snapshot.taskDefault : library.eventDefault ?? snapshot.eventDefault
         let included = selected
-        let writable = sources.filter { $0.task == task && $0.writable && included.contains($0.id) }
+        let writable = sources.filter {
+            $0.task == task && $0.writable && included.contains($0.id)
+                && (!$0.id.hasPrefix("todoist:") || $0.id == preferred)
+        }
         return writable.first { $0.id == preferred }?.id
             ?? writable.first { $0.synchronized == true }?.id
             ?? writable.first { !$0.local }?.id ?? writable.first?.id ?? (task ? "tasks" : "personal")
@@ -362,7 +419,13 @@ final class Planner {
         guard target.writable, target.task == item.task, original == nil || original?.remote == !target.local else {
             throw CalendarFailure.unavailable
         }
-        if target.local {
+        guard original == nil || original?.isTodoist == item.isTodoist else { throw CalendarFailure.unavailable }
+        if item.isTodoist {
+            guard library.todoist == true, !demo else { throw CalendarFailure.unavailable }
+            try await todoist.save(item, original: original, delete: delete)
+            await refreshTodoist(force: true)
+            if let todoistIssue { problem = "Saved, but refreshing Todoist failed. " + todoistIssue }
+        } else if target.local {
             if !demo && !delete && item.alertMinutes != nil && original?.alertMinutes != item.alertMinutes {
                 guard try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
                 else { throw AlertError.denied }

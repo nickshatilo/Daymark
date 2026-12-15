@@ -32,6 +32,7 @@ struct Editor: View {
         plan.sources.filter { source in
             source.task == item.task && (source.writable || source.id == item.calendar)
                 && (new || source.local != item.remote)
+                && (new || (item.isTodoist ? source.id == item.calendar : !source.id.hasPrefix("todoist:")))
         }
     }
 
@@ -93,7 +94,7 @@ struct Editor: View {
                 Group {
                     Section {
                         TextField("Title", text: $item.title)
-                        TextField("Location", text: $item.location)
+                        if !item.isTodoist || !item.location.isEmpty { TextField("Location", text: $item.location) }
                         Picker(item.task ? "List" : "Calendar", selection: $item.calendar) {
                             ForEach(destinations) { source in
                                 Text("\(source.title) · \(source.account)").tag(source.id)
@@ -115,8 +116,16 @@ struct Editor: View {
                     }
                     Section {
                         if item.task {
-                            Toggle("Completed", isOn: $item.done)
-                            Toggle("No due date", isOn: $item.undated).onChange(of: item.undated) { _, undated in
+                            if !item.isTodoist {
+                                Toggle("Completed", isOn: $item.done)
+                            } else {
+                                Text(
+                                    "Complete tasks in the task list. Manage reminders and repeating dates in Todoist."
+                                ).font(.caption)
+                            }
+                            Toggle("No due date", isOn: $item.undated).disabled(
+                                item.isTodoist && edit.original?.undated == false
+                            ).onChange(of: item.undated) { _, undated in
                                 if !undated && item.start == .distantPast { item.start = plan.date }
                                 if undated {
                                     item.alertMinutes = nil
@@ -124,7 +133,7 @@ struct Editor: View {
                                 }
                             }
                         }
-                        if !item.undated { timing }
+                        if !item.undated { timing.disabled(item.isTodoist && item.recurring) }
                         if !item.task && (new || item.free != nil || !item.remote) {
                             Toggle("Show as free", isOn: Binding(get: { item.free == true }, set: { item.free = $0 }))
                         }
@@ -143,7 +152,7 @@ struct Editor: View {
                         }
                     }
                     Section {
-                        TextField("URL", text: $item.url)
+                        if !item.isTodoist || !item.url.isEmpty { TextField("URL", text: $item.url) }
                         TextField("Notes", text: $item.notes, axis: .vertical).lineLimit(2...6)
                     }
                 }.disabled(!writable)
@@ -268,7 +277,9 @@ struct Editor: View {
                 }
             }
         }
-        if new || !item.remote {
+        if item.isTodoist && item.frequency == .none {
+            EmptyView()
+        } else if new || !item.remote {
             if !item.task || !plan.source(item).local {
                 RepeatOptions(item: $item)
                 if !new && edit.item.frequency != .none {
@@ -281,7 +292,7 @@ struct Editor: View {
         if plan.source(item).local && !item.task && !item.allDay {
             TravelOptions(item: $item)
         }
-        Group {
+        if !item.isTodoist || item.alertMinutes != nil {
             Picker("Alert", selection: $item.alertMinutes) {
                 Text("None").tag(nil as Int?)
                 ForEach(
@@ -299,6 +310,14 @@ struct Editor: View {
         guard !saving else { return }
         saving = true
         var value = delete ? (edit.original ?? edit.item) : item
+        if value.isTodoist && !delete {
+            if !value.location.isEmpty || !value.url.isEmpty || value.frequency != .none || value.alertMinutes != nil
+            {
+                error = "Todoist supports title, notes and due date here. Remove other fields or choose another list."
+                saving = false
+                return
+            }
+        }
         if plan.source(value).local {
             if value.allDay || value.task { value.travelMinutes = nil }
             if value.task { value.frequency = .none }

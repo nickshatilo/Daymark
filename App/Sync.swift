@@ -12,7 +12,9 @@ extension Planner {
         let window = WidgetData.window(now: .now)
         let local = library.items.flatMap { $0.occurrences(in: window) }
         let colors = Dictionary(sources.map { ($0.id, $0.rgb) }, uniquingKeysWith: { first, _ in first })
-        let rows = (local + widgetRemote).filter { !$0.done && !$0.undated && $0.intersects(window) }
+        let rows = (local + widgetRemote + external.entries).filter {
+            !$0.done && !$0.undated && $0.intersects(window)
+        }
         var data = WidgetData()
         data.items = rows.map { WidgetItem($0, color: colors[$0.calendar] ?? 0x0088e8) }.sorted { $0.id < $1.id }
         data.sets = library.sets

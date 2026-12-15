@@ -93,7 +93,7 @@ struct ScheduleProvider: AppIntentTimelineProvider {
         let reminders = EKEventStore.authorizationStatus(for: .reminder)
         // A widget may read EventKit independently. Otherwise use the host's last projection.
         data.items.removeAll { item in
-            guard item.remote else { return false }
+            guard item.remote, !item.calendar.hasPrefix("todoist:") else { return false }
             return (item.task ? reminders : events) != .notDetermined
         }
         if events == .fullAccess || reminders == .fullAccess {
