@@ -17,6 +17,8 @@
 		1823F906B36617987DB0ECC5 /* Availability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C87357A3A2C823621F0EFB1 /* Availability.swift */; };
 		1A04437C15C4B87D83525871 /* DaymarkComplications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5523F8C80EC931EB89F42770 /* DaymarkComplications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1CCE80C689747FFB74626E5A /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */; };
+		22E0757ED33F0C90CEDCCC85 /* MirrorRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8709874A0C83CE655C2962B1 /* MirrorRule.swift */; };
+		22F0A0C05BD6EB04CE72277F /* MirrorRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8709874A0C83CE655C2962B1 /* MirrorRule.swift */; };
 		25BD62FCB364A99F2F01397F /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
 		264C86BC375DF4779EC23376 /* DaymarkWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */; };
 		2905252DD6B8F8B3AC883043 /* Feed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52F4E13192E46FA6CD414BBA /* Feed.swift */; };
@@ -39,6 +41,7 @@
 		53971E500208D3A00C58F7F5 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		574E7A49EC4AF001D79EED4B /* Calendars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F5EDB2216509F931AA8C82 /* Calendars.swift */; };
 		587F1C1B03CB90B8D3F3F24C /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
+		5A670082FECE60FB23C6911C /* Mirroring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F752517A426BEBF3208D70E /* Mirroring.swift */; };
 		5C321B856D86129DF618092B /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720ADE7A24E1873B043A1E16 /* WidgetData.swift */; };
 		5D32EC2AE31DD89FC67B23FE /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E49C70476FC01A6AFC82A2 /* WatchLink.swift */; };
 		5F0D81C8E8D6C8D1AD39F985 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720ADE7A24E1873B043A1E16 /* WidgetData.swift */; };
@@ -123,6 +126,7 @@
 		F8600E4CD884386B62F8B95B /* ShareMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A4BA9F4D2BE6C9F2FA659E0C /* ShareMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F99A3FBFF02146F763C73DF0 /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6E5AB2979114735AA212E2 /* Editor.swift */; };
 		FB188377499A42EB22A70EF7 /* Grids.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4044D069EC73D3BA8EB4CC6 /* Grids.swift */; };
+		FC417CA35AF4665AA5B3CAE9 /* Mirroring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F752517A426BEBF3208D70E /* Mirroring.swift */; };
 		FCD8D8A0CD7B4FCDA30C5D32 /* Agenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = 495F62F5CFC0B84889924320 /* Agenda.swift */; };
 		FF59A847148EA7797D68AFB4 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 /* End PBXBuildFile section */
@@ -235,6 +239,7 @@
 		19998CA3464AD8BCDA96621C /* Sync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sync.swift; sourceTree = "<group>"; };
 		1B80FC720229C7FECD534913 /* ShareMobile.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ShareMobile.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1DF8ACBB68EF51E0308CF721 /* Forecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Forecast.swift; sourceTree = "<group>"; };
+		1F752517A426BEBF3208D70E /* Mirroring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mirroring.swift; sourceTree = "<group>"; };
 		2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivities.swift; sourceTree = "<group>"; };
 		32BE6DDF718AFB634D49E8E6 /* Todoist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Todoist.swift; sourceTree = "<group>"; };
 		34ABE107B4AD43FD8C6CC5B8 /* WatchDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDraft.swift; sourceTree = "<group>"; };
@@ -257,6 +262,7 @@
 		73DD88B1DBCD45F2F29DBB3E /* ICalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICalendar.swift; sourceTree = "<group>"; };
 		7886E291D87B6639651A7F0F /* WidgetsMobile.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WidgetsMobile.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7C87357A3A2C823621F0EFB1 /* Availability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Availability.swift; sourceTree = "<group>"; };
+		8709874A0C83CE655C2962B1 /* MirrorRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MirrorRule.swift; sourceTree = "<group>"; };
 		93E49C70476FC01A6AFC82A2 /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
 		9BAE29B7690E43D243638BEE /* Planner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Planner.swift; sourceTree = "<group>"; };
 		9C3D2A75F9D31BB7C705F657 /* KeychainItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainItem.swift; sourceTree = "<group>"; };
@@ -304,6 +310,7 @@
 				9C3D2A75F9D31BB7C705F657 /* KeychainItem.swift */,
 				2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */,
 				41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */,
+				1F752517A426BEBF3208D70E /* Mirroring.swift */,
 				E174BDDA90D6BEAC19DCD217 /* Notifications.swift */,
 				3ED41936513987BB23A128CF /* Openings.swift */,
 				9BAE29B7690E43D243638BEE /* Planner.swift */,
@@ -381,6 +388,7 @@
 				FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */,
 				52F4E13192E46FA6CD414BBA /* Feed.swift */,
 				73DD88B1DBCD45F2F29DBB3E /* ICalendar.swift */,
+				8709874A0C83CE655C2962B1 /* MirrorRule.swift */,
 				F24D081669FD9561DD50BA7C /* QuickAdd.swift */,
 				6A74CB4AD4CCFB9DD4641904 /* Scheduling.swift */,
 				32BE6DDF718AFB634D49E8E6 /* Todoist.swift */,
@@ -725,6 +733,8 @@
 				9A361C8F4F65DDFE74F8448B /* LiveActivities.swift in Sources */,
 				B4A14F5C285669272B8E6289 /* MeetingActivity.swift in Sources */,
 				31620B1ABA23E753BE634961 /* MeetingButton.swift in Sources */,
+				22F0A0C05BD6EB04CE72277F /* MirrorRule.swift in Sources */,
+				FC417CA35AF4665AA5B3CAE9 /* Mirroring.swift in Sources */,
 				D21D462083860D7993240B28 /* Notifications.swift in Sources */,
 				8E18580F3E7E175A8A93F2DE /* Openings.swift in Sources */,
 				009265BC74651D721791C8DF /* Planner.swift in Sources */,
@@ -781,6 +791,8 @@
 				1CCE80C689747FFB74626E5A /* LiveActivities.swift in Sources */,
 				301D5E5ED87E5E939E50B61E /* MeetingActivity.swift in Sources */,
 				BD4C2E789D2D6C2E1838298E /* MeetingButton.swift in Sources */,
+				22E0757ED33F0C90CEDCCC85 /* MirrorRule.swift in Sources */,
+				5A670082FECE60FB23C6911C /* Mirroring.swift in Sources */,
 				7F1C5EF0860251ED4CDD20A9 /* Notifications.swift in Sources */,
 				D9156B57122A7C11616B96EC /* Openings.swift in Sources */,
 				AAAA36DB6400E6C6B4291E5A /* Planner.swift in Sources */,
@@ -1280,7 +1292,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DAYMARK_GROUP = group.org.daymarkcalendar.Daymark;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1301,7 +1313,7 @@
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Daymark shows tasks and saves your changes to Reminders.";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = org.daymarkcalendar.Daymark;
@@ -1348,7 +1360,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DAYMARK_GROUP = group.org.daymarkcalendar.Daymark;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1375,7 +1387,7 @@
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Daymark shows tasks and saves your changes to Reminders.";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

@@ -39,7 +39,7 @@ actor Accounts {
             synchronized: [EKCalendarType.calDAV, .exchange, .subscription].contains(calendar.type))
     }
 
-    private static func read(_ object: EKCalendarItem, start: Date, end: Date, allDay: Bool) -> Entry {
+    static func read(_ object: EKCalendarItem, start: Date, end: Date, allDay: Bool) -> Entry {
         let reminder = object as? EKReminder
         let event = object as? EKEvent
         let people = event?.attendees?.compactMap { $0.name }.sorted()

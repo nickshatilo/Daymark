@@ -26,6 +26,12 @@ Daymark uses EventKit. The operating system handles provider authentication, sto
 
 On recent iOS versions Calendar Accounts is in Settings → Apps → Calendar. On older versions look under Settings → Calendar → Accounts. If access was denied, enable full access in Privacy & Security. The app listens for EventKit changes, re-reads on activation and requests a source refresh on launch and every five minutes while the window is active. **Refresh All** requests a refresh immediately. The read timestamp shows when Daymark last read the device store. Only the operating system and provider know when a server acknowledged a change. Provider availability, sync delays, sharing rights and organization policies still apply.
 
+### Calendar mirroring
+
+Under Manage Calendars → Calendar Mirroring, choose two system calendars and save a one-way rule. Open it and select **Save and preview**. Each busy occurrence starting today or in the selected window gets a separate block. The default block says “Blocked Time” and omits the original title, location, notes, link and guests. All-day events, titles and locations are opt-in. The rule reads hidden calendars and events too. It skips free and declined events.
+
+Review before applying. A time change can produce a new block and an obsolete one. Removal is off by default. Review the removal list after calendars have synced. Changes to a preview require a fresh review. Daymark uses an identifier in each block’s notes to recognize it. A provider that strips notes or a user who deletes the identifier can cause duplicates. Editing the block title, location or time can prevent cleanup. Rules run manually on the device where they were created. Removing a rule leaves its blocks in place.
+
 ### Calendar feeds
 
 Use Manage Calendars → Calendar subscriptions to follow a read-only HTTPS or webcal feed directly. Daymark uses HTTPS and requires a direct URL without redirects. Subscription addresses go into Keychain. The last successful set of supported events stays in the app sandbox for offline reading. The app checks at launch, on Refresh All and approximately hourly while active. Failed downloads retain the prior data. Unsubscribe to remove the address and cached events. Feeds use the same iCalendar subset as file imports, with a maximum of 10,000 input events, 128 repeating series and 367 days per event.

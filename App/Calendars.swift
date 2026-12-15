@@ -42,6 +42,7 @@ struct Calendars: View {
                 if !plan.demo {
                     Section {
                         ConnectionSummary()
+                        NavigationLink("Calendar Mirroring") { Mirroring() }
                         accessButton(tasks: false)
                         accessButton(tasks: true)
                         Button("Refresh Accounts", systemImage: "arrow.clockwise") {

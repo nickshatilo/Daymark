@@ -102,6 +102,46 @@
             #expect(plan.visible == original)
         }
 
+        @Test func reviewedMirroring() async throws {
+            let store = EKEventStore()
+            let local = try #require(store.sources.first { $0.sourceType == .local })
+            func calendar() throws -> EKCalendar {
+                let value = EKCalendar(for: .event, eventStore: store)
+                value.source = local
+                value.title = "Mirroring " + UUID().uuidString
+                try store.saveCalendar(value, commit: true)
+                return value
+            }
+            let source = try calendar()
+            defer { try? store.removeCalendar(source, commit: true) }
+            let target = try calendar()
+            defer { try? store.removeCalendar(target, commit: true) }
+            let event = EKEvent(eventStore: store)
+            event.calendar = source
+            event.title = "Private"
+            event.startDate = start
+            event.endDate = start.addingTimeInterval(3600)
+            try store.save(event, span: .thisEvent, commit: true)
+            let accounts = Accounts()
+            let rule = MirrorRule(source: source.calendarIdentifier, destination: target.calendarIdentifier)
+            let range = DateInterval(start: start, duration: 86400)
+            let first = try await accounts.mirrorPreview(rule, range: range)
+            #expect(first.add.count == 1)
+            try await accounts.applyMirror(first, removeOld: false)
+            let next = try await accounts.mirrorPreview(rule, range: range)
+            #expect(next.add.isEmpty && next.remove.isEmpty)
+            do {
+                try await accounts.applyMirror(first, removeOld: false)
+                Issue.record("Applied a stale preview")
+            } catch CalendarFailure.changed {}
+            try store.remove(event, span: .thisEvent, commit: true)
+            let cleanup = try await accounts.mirrorPreview(rule, range: range)
+            #expect(cleanup.remove.count == 1 && cleanup.remove.first?.title == "Blocked Time")
+            try await accounts.applyMirror(cleanup, removeOld: true)
+            let final = try await accounts.mirrorPreview(rule, range: range)
+            #expect(final.remove.isEmpty)
+        }
+
         @Test func readAndWriteTwoStores() async throws {
             // Simulator-only. Never use a cloud-backed calendar or a calendar belonging to a user.
             let peer = EKEventStore()
