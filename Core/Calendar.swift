@@ -223,6 +223,10 @@ extension Entry {
         return links.lazy.compactMap(Meeting.init).first
     }
     var link: URL? { meeting?.url ?? links.first }
+    func canTrack(at now: Date) -> Bool {
+        !task && !allDay && !done && declined != true && start <= now.addingTimeInterval(7 * 3600) && end > now
+    }
+
     func canJoin(at now: Date) -> Bool {
         declined != true && start <= now.addingTimeInterval(600) && end > now && meeting != nil
     }

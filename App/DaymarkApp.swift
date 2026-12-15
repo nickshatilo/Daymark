@@ -23,6 +23,9 @@ struct DaymarkApp: App {
                     Button("Calendars…") { plan.showCalendars = true }.keyboardShortcut(",")
                     Button("Refresh") { Task { await plan.reload(refresh: true) } }.keyboardShortcut("r")
                 }
+                CommandGroup(replacing: .printItem) {
+                    Button("Print Schedule…") { plan.showPrint = true }.keyboardShortcut("p")
+                }
                 CommandMenu("Calendar Sets") {
                     Button("All Calendars") { plan.change { $0.hidden.removeAll() } }
                         .keyboardShortcut("1", modifiers: .control)
@@ -75,7 +78,19 @@ struct Root: View {
             await plan.reload(refresh: true)
         }
         .task(id: phase) { if phase == .active { await plan.syncInForeground() } }
+        #if os(iOS)
+            .task(id: phase) {
+                guard phase == .active && !plan.demo else { return }
+                while !Task.isCancelled {
+                    plan.updateLiveActivity()
+                    do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                }
+            }
+        #endif
         .onOpenURL { url in Task { await plan.handle(url) } }
+        .sheet(isPresented: $plan.showPrint) {
+            PrintSchedule(start: plan.printRange.start, through: plan.c.add(-1, to: plan.printRange.end))
+        }
         .sheet(isPresented: $plan.showOpenings) { Openings(date: max(plan.date, plan.c.startOfDay(for: .now))) }
         .sheet(isPresented: $plan.showDate) { GoToDate(date: plan.date) }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in

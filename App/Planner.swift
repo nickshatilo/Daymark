@@ -28,6 +28,8 @@ struct Edit: Identifiable {
 }
 
 struct Library: Codable {
+    var liveLead: Int?
+    var hideLiveTitle: Bool?
     var muted: Set<String>?
     var combine: Bool?
     var showCompleted: Bool?
@@ -55,6 +57,19 @@ extension Source {
 final class Planner {
     static let shared = Planner(scheduleAlerts: true)
     private let scheduleAlerts: Bool
+    #if os(iOS)
+        let tracker = MeetingTracker()
+        func updateLiveActivity() {
+            guard !demo, scheduleAlerts, lastRead != nil else { return }
+            let window = WidgetData.window(now: .now)
+            let items = widgetRemote + library.items.flatMap { $0.occurrences(in: window) }
+            let included = selected
+            let relevant = items.filter {
+                included.contains($0.calendar) && library.hiddenItems?.contains($0.id) != true
+            }
+            tracker.reconcile(relevant, lead: library.liveLead, hidden: library.hideLiveTitle == true)
+        }
+    #endif
     let publishes: Bool
     private let notifications = LocalNotifications()
     var notificationIssue: String?
@@ -86,6 +101,18 @@ final class Planner {
     var searchRequest = 0
     var showDate = false
     var showOpenings = false
+    var showPrint = false
+    var printRange: DateInterval {
+        let unit: Calendar.Component =
+            switch mode {
+            case .day: .day
+            case .month: .month
+            case .year: .year
+            case .quarter: .quarter
+            default: .weekOfYear
+            }
+        return c.dateInterval(of: unit, for: date) ?? DateInterval(start: date, end: c.add(1, to: date))
+    }
     var showTasks = false
     var loading = false
     @ObservationIgnored private var updatePending: Task<Void, Never>?
@@ -250,6 +277,9 @@ final class Planner {
             } while day < min(item.end, window.end) && !item.task
         }
         index = result
+        #if os(iOS)
+            updateLiveActivity()
+        #endif
         if !demo && !locked && scheduleAlerts {
             notifications.reconcile(library)
         }

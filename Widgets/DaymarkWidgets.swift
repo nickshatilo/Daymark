@@ -206,5 +206,8 @@ struct DaymarkWidgets: WidgetBundle {
         DateMonthTile()
         ActionTile()
         IconTile()
+        #if os(iOS) && !WIDGET_TEST
+            LiveMeeting()
+        #endif
     }
 }

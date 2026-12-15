@@ -64,6 +64,7 @@ struct Editor: View {
                 if let original = edit.original {
                     Section {
                         #if os(iOS)
+                            if item == original { TrackEvent(entry: original) }
                             if original.remote && !original.task {
                                 Button("System Details & Invitations", systemImage: "person.2") {
                                     do { occurrence = try SystemOccurrence(original) } catch {

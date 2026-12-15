@@ -13,8 +13,11 @@
 		117D284FA5F73AB107D44E8F /* WidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */; };
 		15201569217E09DF41045844 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
 		1823F906B36617987DB0ECC5 /* Availability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C87357A3A2C823621F0EFB1 /* Availability.swift */; };
+		1CCE80C689747FFB74626E5A /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */; };
 		25BD62FCB364A99F2F01397F /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
 		264C86BC375DF4779EC23376 /* DaymarkWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */; };
+		2FC59B5C670FE3366AC9FE0A /* PrintSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */; };
+		301D5E5ED87E5E939E50B61E /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 		310A4273B0E0F43C7918BF82 /* ShareMobile.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1B80FC720229C7FECD534913 /* ShareMobile.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		31620B1ABA23E753BE634961 /* MeetingButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */; };
 		342A9744C451F7532443A3E5 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
@@ -48,6 +51,7 @@
 		8E18580F3E7E175A8A93F2DE /* Openings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ED41936513987BB23A128CF /* Openings.swift */; };
 		938EFB87727FB518902D21BC /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		97156BB067AD277217734960 /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92FA4E0ABE038A8E940D90B /* Files.swift */; };
+		9A361C8F4F65DDFE74F8448B /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */; };
 		9B0EA441E1F9D0D79E4024E2 /* Agenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = 495F62F5CFC0B84889924320 /* Agenda.swift */; };
 		9D85EF20841DA74F42A8FCF9 /* WidgetsMobile.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7886E291D87B6639651A7F0F /* WidgetsMobile.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A08678B1CCB1DC59D2BBC5EE /* TravelOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA10261015772BC9C87C2C4 /* TravelOptions.swift */; };
@@ -55,13 +59,16 @@
 		A4E0CAA84AA7396A1DB56AAC /* SystemEventDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A97D664F2A22FC84B5982E /* SystemEventDetails.swift */; };
 		A721E886AD18107B4B68168F /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */; };
 		AAAA36DB6400E6C6B4291E5A /* Planner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BAE29B7690E43D243638BEE /* Planner.swift */; };
+		AD0D9573C640A5F375851CD9 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 		B3A5FC1501A76B4A33DB3E58 /* AlertPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE6324BE5E13E50869714E7 /* AlertPlan.swift */; };
 		B40F050FCDE9C775A8BF0419 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
+		B4A14F5C285669272B8E6289 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 		BCB0AFC527C84F336D88A69B /* Availability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C87357A3A2C823621F0EFB1 /* Availability.swift */; };
 		BD4C2E789D2D6C2E1838298E /* MeetingButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */; };
 		BE9606CE8044811663452AA1 /* DaymarkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53117264731E5417B42F89F /* DaymarkApp.swift */; };
 		BFB7FE6E4B1149AA89DD33AE /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720ADE7A24E1873B043A1E16 /* WidgetData.swift */; };
 		C08DD83D48FD732BA9104580 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
+		C1797150858ADD872D2A112E /* LiveMeeting.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF4C064F679A105CF848DAB1 /* LiveMeeting.swift */; };
 		C73D527CAE1E8E371871AB31 /* Timeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B435B78ECF5A94238CA711D7 /* Timeline.swift */; };
 		C79C991733B857B163548808 /* RepeatOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */; };
 		C83DF46DD28AEE333EF280C0 /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
@@ -70,11 +77,13 @@
 		D5255D5AC13350C61A394D44 /* Timeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B435B78ECF5A94238CA711D7 /* Timeline.swift */; };
 		D58FF599445FA2A3E60B8351 /* RepeatOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */; };
 		D59619DA5AC3A9E87502EDF3 /* WidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */; };
+		D75CFBC3B7512F9345D08218 /* PrintSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */; };
 		D9156B57122A7C11616B96EC /* Openings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ED41936513987BB23A128CF /* Openings.swift */; };
 		DB3737AEE1C8DEB8F5B37681 /* DaymarkWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */; };
 		DC54C148B741CC7615043523 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */; };
 		DD1EDE8E491004CA8360B411 /* WidgetsMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4C7B4C4529C0AC4380D1AF2D /* WidgetsMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E022339F209CCE2DABFB6A7B /* TravelOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA10261015772BC9C87C2C4 /* TravelOptions.swift */; };
+		E0A0B3744A7D4E50EDA44C15 /* LiveMeeting.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF4C064F679A105CF848DAB1 /* LiveMeeting.swift */; };
 		E1CACA3FCE25210E1E27E432 /* Mobile.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F6AB697EBCC12A3865A27226 /* Mobile.xcassets */; };
 		E2A244F3AD5A086CF4DECD7B /* SyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FCEA271BEC5A1A3B079AFA /* SyncTests.swift */; };
 		E74B46E34DF1D80BA8CE85C7 /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92FA4E0ABE038A8E940D90B /* Files.swift */; };
@@ -86,6 +95,7 @@
 		F99A3FBFF02146F763C73DF0 /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6E5AB2979114735AA212E2 /* Editor.swift */; };
 		FB188377499A42EB22A70EF7 /* Grids.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4044D069EC73D3BA8EB4CC6 /* Grids.swift */; };
 		FCD8D8A0CD7B4FCDA30C5D32 /* Agenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = 495F62F5CFC0B84889924320 /* Agenda.swift */; };
+		FF59A847148EA7797D68AFB4 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -154,10 +164,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingActivity.swift; sourceTree = "<group>"; };
 		17F5EDB2216509F931AA8C82 /* Calendars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calendars.swift; sourceTree = "<group>"; };
 		19998CA3464AD8BCDA96621C /* Sync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sync.swift; sourceTree = "<group>"; };
 		1B80FC720229C7FECD534913 /* ShareMobile.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ShareMobile.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1DF8ACBB68EF51E0308CF721 /* Forecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Forecast.swift; sourceTree = "<group>"; };
+		2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivities.swift; sourceTree = "<group>"; };
+		3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintSchedule.swift; sourceTree = "<group>"; };
 		3DA10261015772BC9C87C2C4 /* TravelOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelOptions.swift; sourceTree = "<group>"; };
 		3ED41936513987BB23A128CF /* Openings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Openings.swift; sourceTree = "<group>"; };
 		41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingButton.swift; sourceTree = "<group>"; };
@@ -188,6 +201,7 @@
 		E3FCEA271BEC5A1A3B079AFA /* SyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncTests.swift; sourceTree = "<group>"; };
 		E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaymarkWidgets.swift; sourceTree = "<group>"; };
 		E92FA4E0ABE038A8E940D90B /* Files.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Files.swift; sourceTree = "<group>"; };
+		EF4C064F679A105CF848DAB1 /* LiveMeeting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveMeeting.swift; sourceTree = "<group>"; };
 		F24D081669FD9561DD50BA7C /* QuickAdd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAdd.swift; sourceTree = "<group>"; };
 		F4044D069EC73D3BA8EB4CC6 /* Grids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Grids.swift; sourceTree = "<group>"; };
 		F6AB697EBCC12A3865A27226 /* Mobile.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Mobile.xcassets; sourceTree = "<group>"; };
@@ -206,10 +220,12 @@
 				E92FA4E0ABE038A8E940D90B /* Files.swift */,
 				1DF8ACBB68EF51E0308CF721 /* Forecast.swift */,
 				F4044D069EC73D3BA8EB4CC6 /* Grids.swift */,
+				2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */,
 				41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */,
 				E174BDDA90D6BEAC19DCD217 /* Notifications.swift */,
 				3ED41936513987BB23A128CF /* Openings.swift */,
 				9BAE29B7690E43D243638BEE /* Planner.swift */,
+				3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */,
 				B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */,
 				C436B1C4D182A08532553CE0 /* Samples.swift */,
 				C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */,
@@ -238,6 +254,7 @@
 		59EC50FDD359E13B7C4218A2 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */,
 				720ADE7A24E1873B043A1E16 /* WidgetData.swift */,
 			);
 			path = Shared;
@@ -274,6 +291,7 @@
 			isa = PBXGroup;
 			children = (
 				E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */,
+				EF4C064F679A105CF848DAB1 /* LiveMeeting.swift */,
 				CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */,
 			);
 			path = Widgets;
@@ -487,6 +505,8 @@
 				C08DD83D48FD732BA9104580 /* Accounts.swift in Sources */,
 				342A9744C451F7532443A3E5 /* Calendar.swift in Sources */,
 				7A99991E1719F6C835ED8D3A /* DaymarkWidgets.swift in Sources */,
+				E0A0B3744A7D4E50EDA44C15 /* LiveMeeting.swift in Sources */,
+				FF59A847148EA7797D68AFB4 /* MeetingActivity.swift in Sources */,
 				5F0D81C8E8D6C8D1AD39F985 /* WidgetData.swift in Sources */,
 				117D284FA5F73AB107D44E8F /* WidgetView.swift in Sources */,
 			);
@@ -518,10 +538,13 @@
 				B40F050FCDE9C775A8BF0419 /* Forecast.swift in Sources */,
 				FB188377499A42EB22A70EF7 /* Grids.swift in Sources */,
 				802C63E9F3EEA710FC6CA643 /* ICalendar.swift in Sources */,
+				9A361C8F4F65DDFE74F8448B /* LiveActivities.swift in Sources */,
+				B4A14F5C285669272B8E6289 /* MeetingActivity.swift in Sources */,
 				31620B1ABA23E753BE634961 /* MeetingButton.swift in Sources */,
 				D21D462083860D7993240B28 /* Notifications.swift in Sources */,
 				8E18580F3E7E175A8A93F2DE /* Openings.swift in Sources */,
 				009265BC74651D721791C8DF /* Planner.swift in Sources */,
+				2FC59B5C670FE3366AC9FE0A /* PrintSchedule.swift in Sources */,
 				587F1C1B03CB90B8D3F3F24C /* QuickAdd.swift in Sources */,
 				C79C991733B857B163548808 /* RepeatOptions.swift in Sources */,
 				8D4391D40A2CA59ECB8ADCDB /* Samples.swift in Sources */,
@@ -562,10 +585,13 @@
 				15201569217E09DF41045844 /* Forecast.swift in Sources */,
 				7AA40AB682134FDE2A3FB5F6 /* Grids.swift in Sources */,
 				8B381E495BC7FBADAB9484AC /* ICalendar.swift in Sources */,
+				1CCE80C689747FFB74626E5A /* LiveActivities.swift in Sources */,
+				301D5E5ED87E5E939E50B61E /* MeetingActivity.swift in Sources */,
 				BD4C2E789D2D6C2E1838298E /* MeetingButton.swift in Sources */,
 				7F1C5EF0860251ED4CDD20A9 /* Notifications.swift in Sources */,
 				D9156B57122A7C11616B96EC /* Openings.swift in Sources */,
 				AAAA36DB6400E6C6B4291E5A /* Planner.swift in Sources */,
+				D75CFBC3B7512F9345D08218 /* PrintSchedule.swift in Sources */,
 				25BD62FCB364A99F2F01397F /* QuickAdd.swift in Sources */,
 				D58FF599445FA2A3E60B8351 /* RepeatOptions.swift in Sources */,
 				D36EE8685396FF2205383B8D /* Samples.swift in Sources */,
@@ -597,6 +623,8 @@
 				601E68D77CC878AD49002988 /* Accounts.swift in Sources */,
 				938EFB87727FB518902D21BC /* Calendar.swift in Sources */,
 				264C86BC375DF4779EC23376 /* DaymarkWidgets.swift in Sources */,
+				C1797150858ADD872D2A112E /* LiveMeeting.swift in Sources */,
+				AD0D9573C640A5F375851CD9 /* MeetingActivity.swift in Sources */,
 				5C321B856D86129DF618092B /* WidgetData.swift in Sources */,
 				0E42BDDAE3EE06E99F1F7D6F /* WidgetView.swift in Sources */,
 			);
@@ -742,6 +770,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Mobile.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -861,6 +890,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Mobile.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

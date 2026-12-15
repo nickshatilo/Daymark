@@ -12,6 +12,7 @@ struct SetPicker: View {
             }
             Divider()
             Button("Openings…", systemImage: "calendar.badge.clock") { plan.showOpenings = true }
+            Button("Print Schedule…", systemImage: "printer") { plan.showPrint = true }
             Button("Go to Date…", systemImage: "calendar") { plan.showDate = true }
             Button("Refresh All", systemImage: "arrow.clockwise") { Task { await plan.reload(refresh: true) } }
             Button("Manage Calendars…", systemImage: "slider.horizontal.3") { plan.showCalendars = true }
@@ -61,6 +62,9 @@ struct Calendars: View {
                     }
                 }
                 ViewSettings()
+                #if os(iOS)
+                    if !plan.demo { LiveSettings() }
+                #endif
                 Section {
                     ForEach(plan.sources.filter(\.local)) { source in
                         Toggle(

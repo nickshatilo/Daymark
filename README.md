@@ -49,6 +49,8 @@ On Mac, right-click the desktop, choose **Edit Widgets**, and search for Daymark
 
 Quick Action opens an event draft, a task draft, or search. Selecting an upcoming item opens its day. The widget group caches titles, identifiers, times, colors, display filters and forecast values for the current and next month plus a one-week margin. It excludes notes, URLs, locations and guest lists. **Hide Titles** changes widget display. It does not erase the local cache.
 
+On supported iPhones, open a saved timed event and choose **Start Live Activity** within seven hours of its start. Manage Calendars → Live Activities controls automatic tracking and title privacy. One event can be tracked at a time. Automatic starts and switching events require the app in the foreground. ActivityKit controls availability and refresh timing. There is no push server.
+
 Choose **Add to Daymark** from a system share sheet to turn text or a web URL into a draft. The share extension saves to a writable system calendar or reminder list after confirmation. The Dock icon shows the current date while the Mac app is running.
 
 ## Using Daymark
@@ -62,6 +64,7 @@ Choose **Add to Daymark** from a system share sheet to turn text or a web URL in
 - Save a reusable template from the editor. Right-click the plus on Mac or use the mobile view menu to start from a template. The agenda, time grid and Mac menu bar calendar recognize meeting links in the URL, location and notes. Zoom, Google Meet, Teams, Webex and other supported services get a Join action from ten minutes before the start through the end.
 - For local calendars and tasks, choose an alert in the editor. Daymark requests notification access when saving the first alert. It queues the next 56 alerts within a year, refreshes the queue when running, and supports snoozing for 5, 15 or 60 minutes. All-day alerts use 9 AM. Mute individual local calendars under Manage Calendars. Previously snoozed alerts are independent.
 - For timed local events, enter travel minutes or estimate a trip from a typed starting address. Estimation sends both places to Apple Maps only when requested. Check the match and choose whether to get a departure alert. Travel time affects conflicts and Openings. Estimates are fixed until recalculated.
+- Use **Print Schedule** in the calendar menu or ⌘P on Mac. Choose the date range, item types, color and text size. Export a paginated agenda PDF on either platform or open the macOS print panel. The report includes locations and calendar names, and excludes notes and attendee lists.
 - **Openings** in the calendar menu finds free windows over the next seven days from a chosen start, using visible busy events. Select times to share a text summary, or use + to create a draft. Choosing a time does not reserve it. Check hidden calendars and hidden items before sharing.
 - Manage Calendars → Display controls duplicate events, declined invitations, hidden items and completed tasks. Use an item's editor or agenda context menu to hide it.
 - The Tasks view includes undated tasks. Completed local tasks can be reopened in Manage Calendars. Enable Show completed tasks to reopen a completed reminder.
@@ -85,7 +88,7 @@ xcodebuild -project Daymark.xcodeproj -scheme DaymarkMac -destination 'platform=
 xcodebuild -project Daymark.xcodeproj -scheme DaymarkMobile -destination 'generic/platform=iOS Simulator' build
 ```
 
-The DaymarkMobile test scheme includes simulator integration tests. Launch Daymark on an iOS simulator with Calendar and Reminders access and local stores before running Product → Test. Tests use simulator-local entries and a separate event calendar. They verify Focus restoration, two-store edits, stale draft rejection, series splitting and deletion, reminder completion, the shared file and SwiftUI rendering for the supported widget families. They do not verify a provider server or OS gallery placement.
+The DaymarkMobile test scheme includes simulator integration tests. Launch Daymark on an iOS simulator with Calendar and Reminders access and local stores before running Product → Test. Tests use simulator-local entries and a separate event calendar. They verify Focus restoration, two-store edits, stale draft rejection, series splitting and deletion, reminder completion, the shared file Live Activity creation and dismissal, paginated PDF output and SwiftUI rendering for the supported widget families. They do not verify a provider server or OS gallery placement.
 
 Add the launch argument `--demo` in Xcode to start with temporary sample data. This mode skips system calendar access and does not persist edits. Quit and remove the argument to resume normal use. To regenerate the original icon assets, run `swift Tools/Icon.swift` from the repository root.
 

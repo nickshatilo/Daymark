@@ -1,6 +1,8 @@
 #if targetEnvironment(simulator)
+    import ActivityKit
     import EventKit
     import SwiftUI
+    import PDFKit
     import Testing
     import WidgetKit
     @testable import Daymark
@@ -9,6 +11,43 @@
     struct SyncTests {
         private let c = Calendar.planner
         private var start: Date { c.at(12, on: c.add(1, to: .now)) }
+
+        @Test func printableSchedule() throws {
+            let rows = (1...35).map { number in
+                ScheduleRow(
+                    entry: Entry(
+                        title: "Demo \(number)", start: start, end: start.addingTimeInterval(3600),
+                        notes: "Not for printing"), day: start, source: Source.offline[0])
+            }
+            let data = try PrintedSchedule.pdf(
+                rows: rows, heading: "Test", selection: "Calendar", color: true, size: 11)
+            let doc = try #require(PDFDocument(data: data))
+            #expect(doc.pageCount == 3)
+            let text = try #require(doc.string)
+            #expect(text.contains("Demo 35"))
+            #expect(!text.contains("Not for printing"))
+        }
+
+        @Test func liveActivityLifecycle() async throws {
+            let item = Entry(
+                title: "Demo call", start: Date.now.addingTimeInterval(600), end: Date.now.addingTimeInterval(1800))
+            let state = MeetingActivity.ContentState(item, now: .now, hideTitle: true)
+            #expect(state.title == "Calendar event" && !state.ongoing)
+            #expect(item.canTrack(at: .now))
+            #expect(!item.canTrack(at: item.end))
+            try #require(ActivityAuthorizationInfo().areActivitiesEnabled)
+            let activity = try Activity<MeetingActivity>.request(
+                attributes: MeetingActivity(itemID: item.id, automatic: false),
+                content: ActivityContent(state: state, staleDate: item.end), pushType: nil)
+            #expect(activity.activityState == .active)
+            await activity.end(nil, dismissalPolicy: .immediate)
+            // The ActivityKit daemon propagates state changes after end() returns.
+            for _ in 0..<50 {
+                if activity.activityState == .ended || activity.activityState == .dismissed { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(activity.activityState == .ended || activity.activityState == .dismissed)
+        }
 
         @Test func focusRestoresManualSelection() {
             let plan = Planner(demo: true)
