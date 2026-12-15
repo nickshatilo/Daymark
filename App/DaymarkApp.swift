@@ -135,12 +135,22 @@ struct CanvasView: View {
     var compact = false
     var body: some View {
         switch plan.mode {
-        case .month: MonthGrid(compact: compact)
+        case .month, .quarter, .year:
+            #if os(macOS)
+                if #available(macOS 14.4, *) { DesktopGrid() } else { grid }
+            #else
+                grid
+            #endif
         case .day, .week: Schedule(compact: compact)
-        case .quarter, .year: Overview(compact: compact)
         case .agenda: Agenda()
         case .tasks: Agenda(tasks: true)
         }
+    }
+}
+
+extension CanvasView {
+    @ViewBuilder fileprivate var grid: some View {
+        if plan.mode == .month { MonthGrid(compact: compact) } else { Overview(compact: compact) }
     }
 }
 
@@ -164,62 +174,8 @@ struct AddButton: View {
         @State private var compactWidth = false
         @State private var compactAgenda = false
         @State private var narrow = false
-        private var compactPicker: Bool {
-            // Agenda and Tasks add a sixth segment. Leave room for Search.
-            plan.mode == .agenda || plan.mode == .tasks ? compactAgenda : compactWidth
-        }
         var body: some View {
-            @Bindable var plan = plan
-            HStack(spacing: 0) {
-                if (plan.sidebar && !narrow && ![Mode.agenda, .tasks].contains(plan.mode)) || !plan.query.isEmpty {
-                    VStack(spacing: 0) {
-                        MiniMonth()
-                        Agenda(tasks: plan.tasksOnly, searching: !plan.query.isEmpty)
-                        HStack {
-                            Button("Calendars", systemImage: "slider.horizontal.3") { plan.showCalendars = true }
-                                .labelStyle(.iconOnly)
-                            Spacer()
-                            SetPicker()
-                            Spacer()
-                            Button(
-                                "Tasks", systemImage: plan.tasksOnly ? "checkmark.square.fill" : "checkmark.square"
-                            ) {
-                                plan.tasksOnly.toggle()
-                            }.labelStyle(.iconOnly).foregroundStyle(plan.tasksOnly ? Color.cyan : .primary)
-                        }.padding(12).background(Color(white: 0.13)).environment(\.colorScheme, .dark)
-                    }.frame(width: 292).background(.regularMaterial)
-                    Divider()
-                }
-                VStack(spacing: 0) {
-                    HStack {
-                        if plan.mode == .tasks {
-                            Text("Tasks").font(.largeTitle.bold())
-                        } else {
-                            MonthTitle(date: plan.date, yearOnly: plan.mode == .year)
-                        }
-                        Spacer()
-                        if plan.demo {
-                            Text("Demo").foregroundStyle(.secondary)
-                        } else if plan.snapshot.sources.isEmpty && (narrow || !plan.sidebar) {
-                            Button("Connect Calendars") { plan.showCalendars = true }
-                        }
-                        SetPicker()
-                    }.padding(.horizontal, 15).padding(.vertical, 10)
-                    CanvasView()
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                if plan.showTasks {
-                    Divider()
-                    VStack(spacing: 0) {
-                        HStack {
-                            Text("Tasks").font(.headline)
-                            Spacer()
-                            Button("Add Task", systemImage: "plus") { plan.create(task: true) }.labelStyle(.iconOnly)
-                            Button("Close", systemImage: "xmark") { plan.showTasks = false }.labelStyle(.iconOnly)
-                        }.padding()
-                        Agenda(tasks: true)
-                    }.frame(width: 255)
-                }
-            }.background(.background)
+            DesktopContent(narrow: narrow)
                 .onChange(of: plan.searchRequest) { _, _ in find = true }
                 .background(
                     GeometryReader { proxy in
@@ -255,36 +211,158 @@ struct AddButton: View {
                         }
                     }
                     ToolbarItem(placement: .principal) {
-                        if compactPicker {
-                            Picker("View", selection: $plan.mode) {
-                                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                            }.pickerStyle(.menu).labelsHidden()
-                        } else {
-                            Picker("View", selection: $plan.mode) {
-                                if plan.mode == .agenda || plan.mode == .tasks {
-                                    Text(plan.mode.rawValue).tag(plan.mode)
-                                }
-                                ForEach([Mode.day, .week, .month, .quarter, .year], id: \.self) { mode in
-                                    Text(mode.rawValue).tag(mode)
-                                }
-                            }.pickerStyle(.segmented).labelsHidden()
-                        }
+                        DesktopPicker(compactWidth: compactWidth, compactAgenda: compactAgenda)
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        HStack(spacing: 5) {
-                            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                            TextField("Search", text: $plan.query).textFieldStyle(.plain).focused($find)
-                                .onExitCommand {
-                                    plan.query = ""
-                                    find = false
-                                }
-                            if !plan.query.isEmpty {
-                                Button("Clear", systemImage: "xmark.circle.fill") { plan.query = "" }
-                                    .buttonStyle(.plain).labelStyle(.iconOnly)
-                            }
-                        }.frame(width: 112).padding(.horizontal, 6)
+                        DesktopSearch(find: $find)
                     }
                 }.background(Button("Find") { find = true }.keyboardShortcut("f").hidden())
+        }
+    }
+
+    private struct DesktopSearch: View {
+        @Environment(Planner.self) private var plan
+        var find: FocusState<Bool>.Binding
+        var body: some View {
+            @Bindable var plan = plan
+            HStack(spacing: 5) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search", text: $plan.query).textFieldStyle(.plain).focused(find)
+                    .onExitCommand {
+                        plan.query = ""
+                        find.wrappedValue = false
+                    }
+                if !plan.query.isEmpty {
+                    Button("Clear", systemImage: "xmark.circle.fill") { plan.query = "" }
+                        .buttonStyle(.plain).labelStyle(.iconOnly)
+                }
+            }.frame(width: 112).padding(.horizontal, 6)
+        }
+    }
+
+    private struct DesktopPicker: View {
+        @Environment(Planner.self) private var plan
+        let compactWidth: Bool
+        let compactAgenda: Bool
+        private var compactPicker: Bool {
+            // Agenda and Tasks add a sixth segment. Leave room for Search.
+            compactWidth || (compactAgenda && (plan.mode == .agenda || plan.mode == .tasks))
+        }
+        var body: some View {
+            @Bindable var plan = plan
+            if compactPicker {
+                Picker("View", selection: $plan.mode) {
+                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.menu).labelsHidden()
+            } else {
+                ModeSegments(plan: plan, selection: plan.mode).fixedSize()
+            }
+        }
+    }
+
+    private struct ModeSegments: NSViewRepresentable {
+        let plan: Planner
+        let selection: Mode
+        private var choices: [Mode] {
+            let main: [Mode] = [.day, .week, .month, .quarter, .year]
+            return main.contains(selection) ? main : [selection] + main
+        }
+
+        @MainActor final class Coordinator: NSObject {
+            let plan: Planner
+            var modes = [Mode]()
+            init(plan: Planner) { self.plan = plan }
+            @objc func selectMode(_ control: NSSegmentedControl) {
+                let index = control.selectedSegment
+                if modes.indices.contains(index) { plan.mode = modes[index] }
+            }
+        }
+
+        func makeCoordinator() -> Coordinator { Coordinator(plan: plan) }
+        func makeNSView(context: Context) -> NSSegmentedControl {
+            let control = NSSegmentedControl(
+                labels: choices.map(\.rawValue), trackingMode: .selectOne,
+                target: context.coordinator, action: #selector(Coordinator.selectMode(_:)))
+            control.setAccessibilityLabel("View")
+            return control
+        }
+
+        func updateNSView(_ control: NSSegmentedControl, context: Context) {
+            let modes = choices
+            if context.coordinator.modes != modes {
+                context.coordinator.modes = modes
+                control.segmentCount = modes.count
+                for (i, mode) in modes.enumerated() { control.setLabel(mode.rawValue, forSegment: i) }
+                control.invalidateIntrinsicContentSize()
+            }
+            if let index = modes.firstIndex(of: selection), control.selectedSegment != index {
+                control.selectedSegment = index
+            }
+        }
+    }
+
+    private struct DesktopHeading: View {
+        @Environment(Planner.self) private var plan
+        let narrow: Bool
+        var body: some View {
+            HStack {
+                if plan.mode == .tasks {
+                    Text("Tasks").font(.largeTitle.bold())
+                } else {
+                    MonthTitle(date: plan.date, yearOnly: plan.mode == .year)
+                }
+                Spacer()
+                if plan.demo {
+                    Text("Demo").foregroundStyle(.secondary)
+                } else if plan.snapshot.sources.isEmpty && (narrow || !plan.sidebar) {
+                    Button("Connect Calendars") { plan.showCalendars = true }
+                }
+                SetPicker()
+            }.padding(.horizontal, 15).padding(.vertical, 10)
+        }
+    }
+
+    private struct DesktopContent: View {
+        @Environment(Planner.self) private var plan
+        let narrow: Bool
+        var body: some View {
+            HStack(spacing: 0) {
+                if (plan.sidebar && !narrow && ![Mode.agenda, .tasks].contains(plan.mode)) || !plan.query.isEmpty {
+                    VStack(spacing: 0) {
+                        MiniMonth()
+                        Agenda(tasks: plan.tasksOnly, searching: !plan.query.isEmpty)
+                        HStack {
+                            Button("Calendars", systemImage: "slider.horizontal.3") { plan.showCalendars = true }
+                                .labelStyle(.iconOnly)
+                            Spacer()
+                            SetPicker()
+                            Spacer()
+                            Button(
+                                "Tasks", systemImage: plan.tasksOnly ? "checkmark.square.fill" : "checkmark.square"
+                            ) {
+                                plan.tasksOnly.toggle()
+                            }.labelStyle(.iconOnly).foregroundStyle(plan.tasksOnly ? Color.cyan : .primary)
+                        }.padding(12).background(Color(white: 0.13)).environment(\.colorScheme, .dark)
+                    }.frame(width: 292).background(.regularMaterial)
+                    Divider()
+                }
+                VStack(spacing: 0) {
+                    DesktopHeading(narrow: narrow)
+                    CanvasView()
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                if plan.showTasks {
+                    Divider()
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text("Tasks").font(.headline)
+                            Spacer()
+                            Button("Add Task", systemImage: "plus") { plan.create(task: true) }.labelStyle(.iconOnly)
+                            Button("Close", systemImage: "xmark") { plan.showTasks = false }.labelStyle(.iconOnly)
+                        }.padding()
+                        Agenda(tasks: true)
+                    }.frame(width: 255)
+                }
+            }.background(.background)
         }
     }
 

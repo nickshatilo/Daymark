@@ -71,14 +71,27 @@ struct Schedule: View {
                         }
                         HStack(spacing: 0) {
                             Spacer().frame(width: gutter)
-                            ForEach(dates.indices, id: \.self) { column in
-                                let date = dates[column]
-                                TimeColumn(date: date, hour: hour, narrow: narrow)
-                            }
+                            #if os(macOS)
+                                if #available(macOS 14.4, *) {
+                                    TimelineView(.everyMinute) { clock in
+                                        DesktopGrid(schedule: .init(days: dates, hour: hour, now: clock.date))
+                                    }
+                                } else {
+                                    columns(dates, hour: hour, narrow: narrow)
+                                }
+                            #else
+                                columns(dates, hour: hour, narrow: narrow)
+                            #endif
                         }.frame(height: 24 * hour)
                     }.padding(.vertical, 10)
                 }.onAppear { reader.scrollTo(7, anchor: UnitPoint(x: 0, y: 0.035)) }
             }
+        }
+    }
+
+    private func columns(_ dates: [Date], hour: CGFloat, narrow: Bool) -> some View {
+        ForEach(dates.indices, id: \.self) { column in
+            TimeColumn(date: dates[column], hour: hour, narrow: narrow)
         }
     }
 }

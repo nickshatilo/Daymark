@@ -79,7 +79,9 @@ actor Accounts {
         return result
     }
 
-    func load(_ range: DateInterval, refresh: Bool, completed: Bool = false, includeReminders: Bool = true) async
+    @concurrent nonisolated func load(
+        _ range: DateInterval, refresh: Bool, completed: Bool = false, includeReminders: Bool = true
+    ) async
         -> Snapshot
     {
         // An asynchronous reminder fetch can overlap a save on the actor. Never reset its store.
@@ -93,8 +95,12 @@ actor Accounts {
         #endif
         if events {
             let predicate = store.predicateForEvents(withStart: range.start, end: range.end, calendars: nil)
-            result.entries = store.events(matching: predicate).filter { $0.status != .canceled }.map {
-                Self.read($0, start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay)
+            let matches = store.events(matching: predicate)
+            result.entries.reserveCapacity(matches.count)
+            for event in matches where event.status != .canceled {
+                guard !Task.isCancelled else { return Snapshot() }
+                result.entries.append(
+                    Self.read(event, start: event.startDate, end: event.endDate, allDay: event.isAllDay))
             }
         }
         if tasks && includeReminders {

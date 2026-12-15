@@ -57,24 +57,6 @@ struct MiniGrid: View {
         }
     }
 
-    private func buttons(_ dates: [Date]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(0..<(dates.count / 7), id: \.self) { row in
-                let days = dates[(row * 7)..<(row * 7 + 7)]
-                HStack(spacing: 0) {
-                    ForEach(0..<7, id: \.self) { column in
-                        dayButton(dates[row * 7 + column])
-                    }
-                }
-                .background {
-                    if !overview && !ticker && days.contains(plan.date) {
-                        RoundedRectangle(cornerRadius: 6).fill(.secondary.opacity(0.1)).padding(.vertical, 2)
-                    }
-                }
-            }
-        }
-    }
-
     @Environment(\.layoutDirection) private var direction
 
     // A year contains 504 cells. Draw the dates and dots in one pass per month,
@@ -86,10 +68,11 @@ struct MiniGrid: View {
         let today = c.startOfDay(for: .now)
         let first = c.start(.month, month)
         let end = c.add(1, .month, to: first)
+        let index = plan.index
         let days = dates.map { date in
             (
                 date: date, number: String(c.component(.day, from: date)),
-                dots: plan.items(date).prefix(4).map { plan.source($0).color }
+                dots: (index[date] ?? []).prefix(4).map { plan.source($0).color }
             )
         }
         return GeometryReader { geo in
@@ -147,32 +130,29 @@ struct MiniGrid: View {
         return dates.indices.contains(index) ? dates[index] : nil
     }
 
-    private func dayButton(_ date: Date) -> some View {
-        let selected = plan.c.isDate(date, inSameDayAs: plan.date)
-        let active = ticker || plan.c.isDate(date, equalTo: month, toGranularity: .month)
-        let items = plan.items(date)
-        return Button {
-            plan.date = date
-            if overview { plan.mode = .day }
-        } label: {
-            VStack(spacing: 1) {
-                Text(date, format: .dateTime.day())
-                    .font(.system(size: ticker ? 19 : min(15, height * 0.48), weight: .medium))
-                    .foregroundStyle(selected ? .white : plan.c.isDateInToday(date) ? Color.blue : .primary)
-                HStack(spacing: 2) {
-                    ForEach(0..<min(items.count, 4), id: \.self) { index in
-                        let item = items[index]
-                        Circle().fill(selected ? .white : plan.source(item).color).frame(width: 4, height: 4)
+    private func buttons(_ dates: [Date]) -> some View {
+        let selected = plan.c.startOfDay(for: plan.date)
+        return VStack(spacing: 0) {
+            ForEach(0..<(dates.count / 7), id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { column in
+                        let date = dates[row * 7 + column]
+                        Button {
+                            plan.date = date
+                            if overview { plan.mode = .day }
+                        } label: {
+                            Text(date, format: .dateTime.day()).frame(maxWidth: .infinity).frame(height: height)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            date.formatted(date: .complete, time: .omitted)
+                                + ", \(plan.index[date]?.count ?? 0) items"
+                        )
+                        .accessibilityAddTraits(date == selected ? .isSelected : [])
                     }
-                }.frame(height: 4)
+                }
             }
-            .frame(maxWidth: .infinity).frame(height: height)
-            .background { if selected { Circle().fill(.blue).frame(width: min(38, height)) } }
-            .contentShape(Rectangle()).opacity(active ? 1 : 0.38)
         }
-        .buttonStyle(.plain)
-        .dropDestination(for: String.self) { (tokens: [String], _: CGPoint) -> Bool in plan.drop(tokens, on: date) }
-        .accessibilityLabel(date.formatted(date: .complete, time: .omitted) + ", \(items.count) items")
     }
 }
 

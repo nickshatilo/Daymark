@@ -10,7 +10,7 @@ struct WeatherCity: Codable, Equatable, Identifiable {
     var label: String { [name, admin1 == name ? nil : admin1, country].compactMap { $0 }.joined(separator: ", ") }
 }
 
-struct Forecast {
+struct Forecast: Equatable {
     let code: Int
     let high: Double
     let low: Double

@@ -12,6 +12,70 @@
         private let c = Calendar.planner
         private var start: Date { c.at(12, on: c.add(1, to: .now)) }
 
+        @Test func switchingYearsKeepsEditsAndFiltersCurrent() async throws {
+            let plan = Planner(publishes: false, demo: true)
+            let first = c.add(5, .month, to: c.start(.year, plan.date))
+            let second = c.add(1, .year, to: first)
+            let initial = Entry(
+                title: "Annual review", start: first, end: c.add(1, .hour, to: first),
+                frequency: .yearly)
+            plan.date = first
+            plan.change { $0.items = [initial] }
+            plan.mode = .year
+            await plan.reload()
+            plan.step(1)
+            await plan.loadDisplayedYear()
+            #expect(plan.items(second).first?.key == initial.key)
+            let read = plan.lastRead
+            plan.step(-1)
+            #expect(plan.items(first).first?.key == initial.key)
+            plan.step(1)
+            #expect(plan.items(second).first?.key == initial.key)
+            #expect(plan.lastRead == read)
+            plan.step(-1)
+            plan.change { $0.items[0].title = "Renamed" }
+            plan.step(1)
+            await plan.loadDisplayedYear()
+            #expect(plan.items(second).first?.title == "Renamed")
+            plan.setFocus("Empty")
+            plan.step(-1)
+            await plan.loadDisplayedYear()
+            #expect(plan.items(first).isEmpty)
+            plan.setFocus(nil)
+            plan.change { $0.hidden.insert("personal") }
+            plan.step(1)
+            await plan.loadDisplayedYear()
+            #expect(plan.items(second).isEmpty)
+            plan.change { $0.hidden.removeAll() }
+            #expect(plan.items(second).first?.title == "Renamed")
+            plan.step(-1)
+            await plan.loadDisplayedYear()
+            plan.storeChanged()
+            plan.step(1)
+            await plan.loadDisplayedYear()
+            #expect(plan.items(second).first?.title == "Renamed")
+        }
+
+        @Test func rapidYearNavigationSettlesOnLastRequest() async {
+            let plan = Planner(publishes: true, demo: true)
+            let day = c.add(4, .month, to: c.start(.year, plan.date))
+            plan.date = day
+            plan.mode = .year
+            plan.change {
+                $0.items = [Entry(title: "Review", start: day, end: c.add(1, .hour, to: day), frequency: .yearly)]
+            }
+            await plan.reload()
+            for step in [1, 1, -1, 1, 1, -1] {
+                plan.step(step)
+                await Task.yield()
+            }
+            await plan.loadDisplayedYear()
+            #expect(plan.date == c.add(2, .year, to: day))
+            #expect(plan.items(plan.date).first?.title == "Review")
+            #expect(plan.items(day).isEmpty)
+            plan.mode = .month
+        }
+
         @Test func indexInvalidationAndRanges() async throws {
             let plan = Planner(publishes: false, demo: true)
             let day = c.startOfDay(for: plan.date)
@@ -282,6 +346,40 @@
             try await accounts.applyMirror(cleanup, removeOld: true)
             let final = try await accounts.mirrorPreview(rule, range: range)
             #expect(final.remove.isEmpty)
+        }
+
+        @Test func externalEditsInvalidateNeighboringYears() async throws {
+            let peer = EKEventStore()
+            let calendar = EKCalendar(for: .event, eventStore: peer)
+            let local = try #require(peer.sources.first { $0.sourceType == .local })
+            calendar.source = local
+            calendar.title = "Daymark navigation " + UUID().uuidString
+            try peer.saveCalendar(calendar, commit: true)
+            defer { try? peer.removeCalendar(calendar, commit: true) }
+
+            let plan = Planner(publishes: false)
+            let first = c.add(5, .month, to: c.start(.year, plan.date))
+            let second = c.add(1, .year, to: first)
+            let remote = EKEvent(eventStore: peer)
+            remote.calendar = calendar
+            remote.title = UUID().uuidString
+            remote.startDate = c.at(11, on: second)
+            remote.endDate = c.at(12, on: second)
+            try peer.save(remote, span: .thisEvent, commit: true)
+            let id = remote.calendarItemIdentifier
+            plan.date = first
+            await plan.reload()
+            plan.date = second
+            await plan.loadDisplayedYear()
+            #expect(plan.items(second).contains { $0.key == id })
+            plan.date = first
+            #expect(plan.items(second).isEmpty)
+            remote.title = UUID().uuidString
+            try peer.save(remote, span: .thisEvent, commit: true)
+            plan.storeChanged()
+            plan.date = second
+            await plan.loadDisplayedYear()
+            #expect(plan.items(second).first { $0.key == id }?.title == remote.title)
         }
 
         @Test func readAndWriteTwoStores() async throws {

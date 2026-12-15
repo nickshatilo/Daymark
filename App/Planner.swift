@@ -171,13 +171,12 @@ final class Planner {
     @ObservationIgnored private var remoteForce = false
     @ObservationIgnored private var refreshingTodoist = false
     private(set) var revision = 0
-    private(set) var indexedDays = [Date]()
-    @ObservationIgnored private var indexedRange: DateInterval?
-    @ObservationIgnored private var ordered = [Entry]()
-    @ObservationIgnored private var latestEnds = [Date]()
-    @ObservationIgnored private var longestTravel: TimeInterval = 0
-    @ObservationIgnored private var localWindow: DateInterval?
-    @ObservationIgnored private var local = [Entry]()
+    private var projection: YearIndex?
+    @ObservationIgnored private var nearby = [DateInterval: YearIndex]()
+    @ObservationIgnored private var yearRead: (window: DateInterval, work: Task<YearIndex?, Never>)?
+    @ObservationIgnored private var prefetch: Task<Void, Never>?
+    @ObservationIgnored private var invalidation = 0
+    var indexedDays: [Date] { projection?.days ?? [] }
     @ObservationIgnored private var widgetCache: (window: DateInterval, entries: [Entry])?
     var lastRead: Date?
     var widgetIssue: String?
@@ -207,6 +206,7 @@ final class Planner {
     }
     @ObservationIgnored private var updatePending: Task<Void, Never>?
     func storeChanged() {
+        invalidateYears()
         updatePending?.cancel()
         updatePending = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
@@ -215,17 +215,18 @@ final class Planner {
         }
     }
     private(set) var library = Library()
-    private(set) var snapshot = Snapshot()
-    private(set) var index = [Date: [Entry]]()
-    private(set) var visible = [Entry]()
+    var snapshot: Snapshot { projection?.remote ?? Snapshot() }
+    var index: [Date: [Entry]] { projection?.index ?? [:] }
+    var visible: [Entry] { projection?.visible ?? [] }
     var date = Calendar.planner.startOfDay(for: .now) {
         didSet {
-            if publishes && c.component(.year, from: date) != c.component(.year, from: oldValue) {
-                Task { await reload() }
-            }
+            guard c.component(.year, from: date) != c.component(.year, from: oldValue) else { return }
+            if !restoreYear(), publishes { Task { await loadDisplayedYear() } }
         }
     }
-    var mode: Mode = .week
+    var mode: Mode = .week {
+        didSet { if oldValue != mode { warmYears() } }
+    }
     var sidebar = false
     var tasksOnly = false
     var query = ""
@@ -233,9 +234,12 @@ final class Planner {
     var showCalendars = false
     @ObservationIgnored private var drag: (token: String, entry: Entry)?
     func beginDrag(_ entry: Entry) -> NSItemProvider {
+        NSItemProvider(object: dragToken(entry) as NSString)
+    }
+    func dragToken(_ entry: Entry) -> String {
         let token = UUID().uuidString
         drag = (token, entry)
-        return NSItemProvider(object: token as NSString)
+        return token
     }
     func drop(_ tokens: [String], on day: Date, quarter: Int? = nil) -> Bool {
         guard let drag, tokens.contains(drag.token), source(drag.entry).writable else { return false }
@@ -284,7 +288,8 @@ final class Planner {
     }
     var manualSelection: Set<String> { Set(sources.map(\.id)).subtracting(library.hidden) }
     var selected: Set<String> { focusIDs ?? manualSelection }
-    var range: DateInterval {
+    var range: DateInterval { window(for: date) }
+    private func window(for date: Date) -> DateInterval {
         let start = c.start(.year, date)
         return DateInterval(start: c.add(-93, to: start), end: c.add(93, to: c.add(1, .year, to: start)))
     }
@@ -313,6 +318,7 @@ final class Planner {
     // A save or EventKit change during a fetch needs a fresh read. Collapse the
     // burst into one trailing pass, and let every caller await that pass.
     func reload(refresh: Bool = false, forceFeeds: Bool = true) async {
+        invalidateYears()
         updatePending?.cancel()
         updatePending = nil
         pendingRead = true
@@ -379,20 +385,29 @@ final class Planner {
             pendingRead = true
             return
         }
-        let changed = next != snapshot
-        let reindex = changed || indexedRange != requested
-        let republish = reindex || lastRead == nil || widgetItems != widgetRemote || widgetCache?.window != window
-        if changed { snapshot = next }
+        let reindex = projection?.window != requested || next != snapshot
+        let republish =
+            next.sources != snapshot.sources || lastRead == nil || widgetItems != widgetRemote
+            || widgetCache?.window != window
+        if reindex {
+            let generation = invalidation
+            let result = await YearIndex.prepare(
+                requested, library: library, remote: next, external: external,
+                focus: focusIDs, calendar: c, previous: projection)
+            guard !pendingRead, generation == invalidation, requested == range else {
+                pendingRead = true
+                return
+            }
+            install(result)
+        }
+        if let projection { nearby[requested] = projection }
         if republish { widgetRemote = widgetItems }
         lastRead = .now
-        if reindex {
-            rebuild(entriesChanged: true)
-        } else {
-            #if os(iOS)
-                if republish { updateLiveActivity() }
-            #endif
-            if !demo && !locked && scheduleAlerts { notifications.reconcile(library) }
-        }
+        #if os(iOS)
+            if republish { updateLiveActivity() }
+        #endif
+        if !demo && !locked && scheduleAlerts { notifications.reconcile(library) }
+        warmYears()
         if republish || widgetIssue != nil { publishWidgets() }
     }
 
@@ -404,8 +419,8 @@ final class Planner {
     func widgetLocal(in window: DateInterval) -> [Entry] {
         if let widgetCache, widgetCache.window == window { return widgetCache.entries }
         let entries: [Entry]
-        if let localWindow, localWindow.start <= window.start, window.end <= localWindow.end {
-            entries = local.filter { $0.intersects(window) }
+        if let projection, projection.window.start <= window.start, window.end <= projection.window.end {
+            entries = projection.local.filter { $0.intersects(window) }
         } else {
             entries = library.onDeviceEntries.flatMap { $0.occurrences(in: window, using: c) }
         }
@@ -413,74 +428,108 @@ final class Planner {
         return entries
     }
 
-    private func rebuild(entriesChanged: Bool = false) {
-        let window = range
-        let inventory =
-            Source.offline + library.extra + snapshot.sources + external.sources
-            + (library.feeds ?? []).map(\.source)
-        if sources != inventory {
-            sources = inventory
-            sourcesByID = Dictionary(inventory.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    private func invalidateYears() {
+        invalidation &+= 1
+        nearby.removeAll()
+        yearRead?.work.cancel()
+        yearRead = nil
+        prefetch?.cancel()
+        prefetch = nil
+    }
+
+    private func install(_ next: YearIndex) {
+        if sources != next.sources {
+            sources = next.sources
+            sourcesByID = Dictionary(sources.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
-        if entriesChanged || localWindow != window {
-            if localWindow != window {
-                local = library.onDeviceEntries.flatMap { $0.undated ? [$0] : $0.occurrences(in: window, using: c) }
-                localWindow = window
-            }
-            let entries = local + snapshot.entries + external.entries
-            let indices = entries.indices.sorted { entries[$0].start < entries[$1].start }
-            ordered = indices.map { entries[$0] }
-        }
-        let settings = library
-        var seen = Set<String>()
-        seen.reserveCapacity(ordered.count)
-        let included = selected
-        let filtered = ordered.filter { item in
-            guard included.contains(item.calendar), !item.done || settings.showCompleted == true,
-                item.declined != true || settings.showDeclined == true,
-                settings.showHidden == true || settings.hiddenItems?.contains(item.id) != true
-            else { return false }
-            let key =
-                settings.combine == true && !item.task
-                ? "\(item.start.timeIntervalSince1970)|\(item.end.timeIntervalSince1970)|\(item.title.lowercased())"
-                : item.id
-            return seen.insert(key).inserted
-        }
-        var result = [Date: [Entry]]()
-        var allDay = [Date: [Entry]]()
-        // Prefix maxima retain long events spanning the start of a query.
-        var lastEnd = Date.distantPast
-        longestTravel = 0
-        latestEnds = filtered.map { item in
-            if !item.task {
-                lastEnd = max(lastEnd, item.end)
-                longestTravel = max(longestTravel, item.start.timeIntervalSince(item.departure))
-            }
-            return lastEnd
-        }
-        var start = window.start
-        var next = start
-        for item in filtered where item.intersects(window) {
-            if item.start >= next || start == next {
-                start = c.startOfDay(for: max(window.start, item.start))
-                next = c.add(1, to: start)
-            }
-            var day = start
-            repeat {
-                if item.allDay {
-                    allDay[day, default: []].append(item)
-                } else {
-                    result[day, default: []].append(item)
-                }
-                day = day == start ? next : c.add(1, to: day)
-            } while day < min(item.end, window.end) && !item.task
-        }
-        for (day, rows) in allDay { result[day] = rows.reversed() + (result[day] ?? []) }
-        visible = filtered
-        index = result
-        indexedDays = result.keys.sorted()
-        indexedRange = window
+        projection = next
         revision += 1
+        // At most the current year and its immediate neighbors survive navigation.
+        let previous = window(for: c.add(-1, .year, to: date))
+        let following = window(for: c.add(1, .year, to: date))
+        nearby[next.window] = next
+        nearby = nearby.filter { $0.key == next.window || $0.key == previous || $0.key == following }
+    }
+
+    private func restoreYear() -> Bool {
+        guard !loading, let cached = nearby[range] else { return false }
+        if cached.window != projection?.window { install(cached) }
+        warmYears()
+        return true
+    }
+
+    func loadDisplayedYear() async {
+        let requested = range
+        guard projection?.window != requested, !restoreYear() else { return }
+        // A pending store notification takes precedence over reusing any data.
+        guard lastRead != nil, updatePending == nil, !loading else {
+            await reload()
+            return
+        }
+        prefetch?.cancel()
+        let next = await readYear(requested)
+        guard range == requested, projection?.window != requested else { return }
+        guard let next else {
+            await reload()
+            return
+        }
+        install(next)
+        warmYears()
+    }
+
+    // Navigation and speculative reads share one job. Calendar changes cancel it.
+    // The full sync path owns reminders (which have no date predicate) and widgets.
+    private func readYear(_ window: DateInterval) async -> YearIndex? {
+        let work: Task<YearIndex?, Never>
+        if let pending = yearRead, pending.window == window {
+            work = pending.work
+        } else {
+            yearRead?.work.cancel()
+            let focus = focusIDs
+            work = Task.detached(priority: .utility) { [accounts, demo, snapshot, library, external, c] in
+                guard !Task.isCancelled else { return nil }
+                var remote = demo ? Snapshot() : await accounts.load(window, refresh: false, includeReminders: false)
+                guard !Task.isCancelled, remote.sources == snapshot.sources else { return nil }
+                remote.entries += snapshot.entries.filter(\.task)
+                return await YearIndex.prepare(
+                    window, library: library, remote: remote,
+                    external: external, focus: focus, calendar: c, previous: nil)
+            }
+            yearRead = (window, work)
+        }
+        let generation = invalidation
+        let result = await work.value
+        if yearRead?.work == work { yearRead = nil }
+        guard !work.isCancelled, generation == invalidation else { return nil }
+        return result
+    }
+
+    private func warmYears() {
+        prefetch?.cancel()
+        guard publishes, mode == .year, lastRead != nil, updatePending == nil, projection?.window == range else {
+            return
+        }
+        let windows = [1, -1].map { window(for: c.add($0, .year, to: date)) }.filter { nearby[$0] == nil }
+        guard !windows.isEmpty else { return }
+        prefetch = Task(priority: .utility) { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            guard let self else { return }
+            for window in windows {
+                guard !Task.isCancelled, !loading, projection?.window == range else { return }
+                guard let result = await readYear(window), !Task.isCancelled else { return }
+                nearby[window] = result
+            }
+        }
+    }
+
+    private func rebuild(entriesChanged: Bool = false) {
+        invalidateYears()
+        let next = YearIndex(
+            window: demo ? range : projection?.window ?? range, library: library, remote: snapshot,
+            external: external, focus: focusIDs, calendar: c, previous: entriesChanged ? nil : projection,
+            reuseOrder: !entriesChanged)
+        install(next)
+        warmYears()
         #if os(iOS)
             updateLiveActivity()
         #endif
@@ -488,14 +537,16 @@ final class Planner {
     }
 
     func busy(from start: Date, until end: Date) -> [Entry] {
-        let entries = visible
+        guard let projection else { return [] }
+        let entries = projection.visible
+        let latestEnds = projection.latestEnds
         var lower = 0
         var upper = latestEnds.count
         while lower < upper {
             let mid = (lower + upper) / 2
             if latestEnds[mid] <= start { lower = mid + 1 } else { upper = mid }
         }
-        let limit = end.addingTimeInterval(longestTravel)
+        let limit = end.addingTimeInterval(projection.longestTravel)
         return entries[lower...].prefix { $0.start < limit }.filter {
             !$0.task && $0.free != true && $0.declined != true && $0.departure < end && $0.end > start
         }
@@ -579,7 +630,6 @@ final class Planner {
                 || old.showHidden != next.showHidden || (sets && focusName != nil)
             library = next
             if content {
-                localWindow = nil
                 widgetCache = nil
             }
             if reindex {

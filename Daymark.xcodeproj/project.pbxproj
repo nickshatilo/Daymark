@@ -14,6 +14,7 @@
 		100BE23BAB44FA6CB60EFC82 /* ItemActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4C74B32E6C24D92295A22E /* ItemActions.swift */; };
 		117D284FA5F73AB107D44E8F /* WidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */; };
 		15201569217E09DF41045844 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
+		181CB664D7BD6DCB269664A3 /* YearIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5E4121278449068445B9FF /* YearIndex.swift */; };
 		1823F906B36617987DB0ECC5 /* Availability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C87357A3A2C823621F0EFB1 /* Availability.swift */; };
 		1A04437C15C4B87D83525871 /* DaymarkComplications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5523F8C80EC931EB89F42770 /* DaymarkComplications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1A612F248E31C5F322598D1F /* Attachments.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1A6F0DA908588264FD312C /* Attachments.swift */; };
@@ -87,6 +88,7 @@
 		ACF097881CA771C31694F62A /* Feed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52F4E13192E46FA6CD414BBA /* Feed.swift */; };
 		AD0D9573C640A5F375851CD9 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 		AD5C3A2FBA9002FA57E4595B /* Complication.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFB449FD6AF63C18582ABD6D /* Complication.swift */; };
+		B37989F5A56CA745A4FDD862 /* DesktopGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCEA5518934ABA51AAC1910F /* DesktopGrid.swift */; };
 		B3A5FC1501A76B4A33DB3E58 /* AlertPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE6324BE5E13E50869714E7 /* AlertPlan.swift */; };
 		B40F050FCDE9C775A8BF0419 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
 		B4A14F5C285669272B8E6289 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
@@ -122,6 +124,8 @@
 		E87F83964552185FF7F107D1 /* Scheduling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A74CB4AD4CCFB9DD4641904 /* Scheduling.swift */; };
 		ECACC6DA89BBDDB33EFD88D2 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720ADE7A24E1873B043A1E16 /* WidgetData.swift */; };
 		F1B3AAB152D7F58532493157 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
+		F23841124986F17583DF2325 /* DesktopGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCEA5518934ABA51AAC1910F /* DesktopGrid.swift */; };
+		F2BA013A60593B8BE127F60D /* YearIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5E4121278449068445B9FF /* YearIndex.swift */; };
 		F2F4C51652E988163DBC9F76 /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19998CA3464AD8BCDA96621C /* Sync.swift */; };
 		F3BCE7D49BDA15AD3687CF15 /* DaymarkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53117264731E5417B42F89F /* DaymarkApp.swift */; };
 		F714A67F008AFB3553CAF4C8 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
@@ -243,6 +247,7 @@
 		1DF8ACBB68EF51E0308CF721 /* Forecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Forecast.swift; sourceTree = "<group>"; };
 		1F752517A426BEBF3208D70E /* Mirroring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mirroring.swift; sourceTree = "<group>"; };
 		2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivities.swift; sourceTree = "<group>"; };
+		2E5E4121278449068445B9FF /* YearIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearIndex.swift; sourceTree = "<group>"; };
 		32BE6DDF718AFB634D49E8E6 /* Todoist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Todoist.swift; sourceTree = "<group>"; };
 		34ABE107B4AD43FD8C6CC5B8 /* WatchDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDraft.swift; sourceTree = "<group>"; };
 		3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintSchedule.swift; sourceTree = "<group>"; };
@@ -281,6 +286,7 @@
 		D36AFC368C5E0EBC43D75FC5 /* DaymarkSyncTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DaymarkSyncTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA1A6F0DA908588264FD312C /* Attachments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Attachments.swift; sourceTree = "<group>"; };
 		DB1D124D409EAD6E4474F3B8 /* Mac.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Mac.xcassets; sourceTree = "<group>"; };
+		DCEA5518934ABA51AAC1910F /* DesktopGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopGrid.swift; sourceTree = "<group>"; };
 		DE6E5AB2979114735AA212E2 /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
 		E174BDDA90D6BEAC19DCD217 /* Notifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifications.swift; sourceTree = "<group>"; };
 		E35DE54EFB60863F73362A25 /* TodoistAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoistAccount.swift; sourceTree = "<group>"; };
@@ -306,6 +312,7 @@
 				DA1A6F0DA908588264FD312C /* Attachments.swift */,
 				17F5EDB2216509F931AA8C82 /* Calendars.swift */,
 				C53117264731E5417B42F89F /* DaymarkApp.swift */,
+				DCEA5518934ABA51AAC1910F /* DesktopGrid.swift */,
 				DE6E5AB2979114735AA212E2 /* Editor.swift */,
 				E92FA4E0ABE038A8E940D90B /* Files.swift */,
 				1DF8ACBB68EF51E0308CF721 /* Forecast.swift */,
@@ -329,6 +336,7 @@
 				B435B78ECF5A94238CA711D7 /* Timeline.swift */,
 				E35DE54EFB60863F73362A25 /* TodoistAccount.swift */,
 				3DA10261015772BC9C87C2C4 /* TravelOptions.swift */,
+				2E5E4121278449068445B9FF /* YearIndex.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -727,6 +735,7 @@
 				4D8C10C7D0EB364B50374881 /* Calendar.swift in Sources */,
 				574E7A49EC4AF001D79EED4B /* Calendars.swift in Sources */,
 				BE9606CE8044811663452AA1 /* DaymarkApp.swift in Sources */,
+				F23841124986F17583DF2325 /* DesktopGrid.swift in Sources */,
 				829385324BFAC7BC1D791733 /* Editor.swift in Sources */,
 				ACF097881CA771C31694F62A /* Feed.swift in Sources */,
 				97156BB067AD277217734960 /* Files.swift in Sources */,
@@ -759,6 +768,7 @@
 				A08678B1CCB1DC59D2BBC5EE /* TravelOptions.swift in Sources */,
 				94A94AC6418C5D807506E7D0 /* WatchLink.swift in Sources */,
 				ECACC6DA89BBDDB33EFD88D2 /* WidgetData.swift in Sources */,
+				F2BA013A60593B8BE127F60D /* YearIndex.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -786,6 +796,7 @@
 				84223CA019FE4727AE91BBDE /* Calendar.swift in Sources */,
 				6563C83717AB33938D3BC225 /* Calendars.swift in Sources */,
 				F3BCE7D49BDA15AD3687CF15 /* DaymarkApp.swift in Sources */,
+				B37989F5A56CA745A4FDD862 /* DesktopGrid.swift in Sources */,
 				F99A3FBFF02146F763C73DF0 /* Editor.swift in Sources */,
 				2905252DD6B8F8B3AC883043 /* Feed.swift in Sources */,
 				E74B46E34DF1D80BA8CE85C7 /* Files.swift in Sources */,
@@ -817,6 +828,7 @@
 				34714347267A231906775B93 /* TodoistAccount.swift in Sources */,
 				E022339F209CCE2DABFB6A7B /* TravelOptions.swift in Sources */,
 				BFB7FE6E4B1149AA89DD33AE /* WidgetData.swift in Sources */,
+				181CB664D7BD6DCB269664A3 /* YearIndex.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
