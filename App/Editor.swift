@@ -5,7 +5,11 @@ struct Editor: View {
     @Environment(\.dismiss) private var dismiss
     let edit: Edit
     @State private var item: Entry
+    #if os(iOS)
+        @State private var occurrence: SystemOccurrence?
+    #endif
     @State private var sentence = ""
+    @State private var confirmSave = false
     @State private var confirmDelete = false
     @State private var error: String?
     @State private var saving = false
@@ -15,6 +19,7 @@ struct Editor: View {
         self.edit = edit
         _item = State(initialValue: edit.item)
     }
+    private var series: Bool { item.remote && item.recurring && !item.task }
     private var new: Bool { edit.original == nil }
     private var writable: Bool { new || plan.source(edit.item).writable }
     private var valid: Bool {
@@ -52,20 +57,40 @@ struct Editor: View {
                         Text("Event").tag(false)
                         Text("Task").tag(true)
                     }.pickerStyle(.segmented).onChange(of: item.task) { _, task in
-                        item.calendar = plan.destination(task: task)
-                        item.frequency = .none
+                        if plan.source(item).task != task { item.calendar = plan.destination(task: task) }
                         item.undated = false
+                    }
+                }
+                if let original = edit.original {
+                    Section {
+                        #if os(iOS)
+                            if original.remote && !original.task {
+                                Button("System Details & Invitations", systemImage: "person.2") {
+                                    do { occurrence = try SystemOccurrence(original) } catch {
+                                        self.error = error.localizedDescription
+                                    }
+                                }
+                                .disabled(item != original || saving)
+                                .sheet(
+                                    item: $occurrence,
+                                    onDismiss: {
+                                        dismiss()
+                                        Task { await plan.reload() }
+                                    }
+                                ) { selected in
+                                    SystemEventDetails(occurrence: selected) { occurrence = nil }
+                                }
+                            }
+                        #endif
+                        let hidden = plan.library.hiddenItems?.contains(original.id) == true
+                        Button(hidden ? "Unhide Item" : "Hide Item", systemImage: hidden ? "eye" : "eye.slash") {
+                            plan.setHidden(original, hidden: !hidden)
+                            dismiss()
+                        }.disabled(item != edit.item || saving)
                     }
                 }
                 Group {
                     Section {
-                        if let original = edit.original {
-                            let hidden = plan.library.hiddenItems?.contains(original.id) == true
-                            Button(hidden ? "Unhide Item" : "Hide Item", systemImage: hidden ? "eye" : "eye.slash") {
-                                plan.setHidden(original, hidden: !hidden)
-                                dismiss()
-                            }
-                        }
                         TextField("Title", text: $item.title)
                         TextField("Location", text: $item.location)
                         Picker(item.task ? "List" : "Calendar", selection: $item.calendar) {
@@ -144,12 +169,21 @@ struct Editor: View {
                     }.disabled(templateSaved)
                 }
                 if !new && writable {
-                    Button(item.recurring && !item.task ? "Delete This Occurrence" : "Delete", role: .destructive) {
+                    Button("Delete", role: .destructive) {
                         confirmDelete = true
                     }.confirmationDialog(
                         "Delete \(item.title)?", isPresented: $confirmDelete, titleVisibility: .visible
                     ) {
-                        Button(item.frequency != .none ? "Delete Entire Series" : "Delete", role: .destructive) {
+                        if series {
+                            Button("Delete This and Future Events", role: .destructive) {
+                                commit(delete: true, future: true)
+                            }
+                        }
+                        Button(
+                            series
+                                ? "Delete Only This Event"
+                                : item.frequency != .none ? "Delete Entire Series" : "Delete", role: .destructive
+                        ) {
                             commit(delete: true)
                         }
                     }
@@ -162,7 +196,16 @@ struct Editor: View {
                     }
                     if writable {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button(new ? "Add" : "Save") { commit() }.disabled(!valid || saving)
+                            Button(new ? "Add" : "Save") {
+                                if series { confirmSave = true } else { commit() }
+                            }.disabled(!valid || saving)
+                                .confirmationDialog(
+                                    "Apply changes to repeating event", isPresented: $confirmSave,
+                                    titleVisibility: .visible
+                                ) {
+                                    Button("Only This Event") { commit() }
+                                    Button("This and Future Events") { commit(future: true) }
+                                }
                         }
                     }
                 }
@@ -217,15 +260,13 @@ struct Editor: View {
         }
         if new || !item.remote {
             if !item.task || !plan.source(item).local {
-                Picker("Repeat", selection: $item.frequency) {
-                    ForEach(Period.allCases, id: \.self) { p in Text(p.rawValue.capitalized).tag(p) }
-                }
+                RepeatOptions(item: $item)
                 if !new && edit.item.frequency != .none {
                     Text("Changes apply to the entire local series, starting on the date above.").font(.caption)
                 }
             }
         } else if item.recurring {
-            Text(item.task ? "Repeating reminder" : "Changes apply to this occurrence only.").font(.caption)
+            Text(item.task ? "Repeating reminder" : "Choose which occurrences to update when saving.").font(.caption)
         }
         if !plan.source(item).local {
             Picker("Alert", selection: $item.alertMinutes) {
@@ -240,7 +281,8 @@ struct Editor: View {
         }
     }
 
-    private func commit(delete: Bool = false) {
+    private func commit(delete: Bool = false, future: Bool = false) {
+        guard !saving else { return }
         saving = true
         var value = delete ? (edit.original ?? edit.item) : item
         if plan.source(value).local {
@@ -250,7 +292,7 @@ struct Editor: View {
         if value.task && !value.undated { value.end = value.start.addingTimeInterval(1800) }
         Task {
             do {
-                try await plan.save(value, replacing: edit.original, delete: delete)
+                try await plan.save(value, replacing: edit.original, delete: delete, future: future)
                 dismiss()
             } catch { self.error = error.localizedDescription }
             saving = false

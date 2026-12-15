@@ -102,11 +102,43 @@ struct CalendarTests {
         #expect(decoded.calendar == "home")
     }
     @Test func icsSkipsUnsupportedRules() {
-        let input = "BEGIN:VEVENT\nDTSTART:20260604T170000Z\nRRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT"
+        let input = "BEGIN:VEVENT\nDTSTART:20260604T170000Z\nRRULE:FREQ=DAILY;COUNT=3;BYHOUR=10\nEND:VEVENT"
         let batch = ICalendar.decode(input, calendar: "home")
         #expect(batch.skipped == 1)
         #expect(batch.entries.isEmpty)
     }
+    @Test func boundedSeriesRoundTrip() throws {
+        var item = parse("Planning every other week on Wednesday at 9am for 6 sessions")
+        item.zone = c.timeZone.identifier
+        #expect(item.title == "Planning")
+        #expect(item.repeatCount == 6 && item.interval == 2)
+        item.extraWeekdays = [2, 6]
+        let range = DateInterval(start: now, end: date(2027, 3, 1))
+        let expected = [
+            date(2026, 12, 16, 9), date(2026, 12, 18, 9), date(2026, 12, 28, 9),
+            date(2026, 12, 30, 9), date(2027, 1, 1, 9), date(2027, 1, 11, 9),
+        ]
+        let decoded = try #require(ICalendar.decode(ICalendar.encode([item]), calendar: "home").entries.first)
+        #expect(decoded.occurrences(in: range, using: c).map(\.start) == expected)
+        let tail = DateInterval(start: date(2027, 1, 1), end: date(2027, 3, 1))
+        #expect(decoded.occurrences(in: tail, using: c).map(\.start) == Array(expected.suffix(2)))
+        item.repeatCount = nil
+        item.repeatUntil = expected[2]
+        let bounded = try #require(ICalendar.decode(ICalendar.encode([item]), calendar: "home").entries.first)
+        #expect(bounded.occurrences(in: range, using: c).map(\.start) == Array(expected.prefix(3)))
+    }
+
+    @Test func invalidRulesDoNotBecomeEndless() {
+        for rule in [
+            "COUNT=0", "INTERVAL=-2", "COUNT=2;UNTIL=20300101", "BYDAY=XX", "COUNT=3;COUNT=9",
+            "UNTIL=bogus", "BYDAY=FR", "COUNT=2\nRRULE:FREQ=DAILY",
+        ] {
+            let input = "BEGIN:VEVENT\nDTSTART:20260604T170000Z\nRRULE:FREQ=WEEKLY;\(rule)\nEND:VEVENT"
+            let batch = ICalendar.decode(input, calendar: "home")
+            #expect(batch.skipped == 1 && batch.entries.isEmpty)
+        }
+    }
+
     @Test func icsAllDayEnd() throws {
         let input = "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20260604\nSUMMARY:Party\nEND:VEVENT"
         let item = try #require(ICalendar.decode(input, calendar: "home").entries.first)

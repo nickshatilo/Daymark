@@ -50,6 +50,45 @@
             #expect(!WidgetData.read().items.contains { $0.id == moved.id })
         }
 
+        @Test func splitRepeatingSeries() async throws {
+            let peer = EKEventStore()
+            let local = try #require(peer.sources.first { $0.sourceType == .local })
+            let calendar = EKCalendar(for: .event, eventStore: peer)
+            calendar.source = local
+            calendar.title = "Daymark series " + UUID().uuidString
+            try peer.saveCalendar(calendar, commit: true)
+            defer { try? peer.removeCalendar(calendar, commit: true) }
+            let planner = Planner()
+            await planner.reload()
+            let id = calendar.calendarIdentifier
+            let title = UUID().uuidString
+            let date = start
+            let extra = c.component(.weekday, from: date) % 7 + 1
+            let series = Entry(
+                calendar: id, title: title, start: date, end: date.addingTimeInterval(3600),
+                frequency: .weekly, repeatInterval: 2, repeatCount: 6, extraWeekdays: [extra])
+            try await planner.save(series, replacing: nil)
+            func events() -> [Entry] {
+                planner.visible.filter { $0.calendar == id }
+            }
+            let expected = series.occurrences(in: DateInterval(start: date, end: c.add(100, to: date)))
+            #expect(events().map(\.start) == expected.map(\.start))
+            try #require(events().count == 6)
+            let third = events()[2]
+            #expect(third.recurring)
+            let details = try SystemOccurrence(third)
+            #expect(details.event.startDate == third.start)
+            #expect(details.event.title == title)
+            var replacement = third
+            replacement.title = title + " updated"
+            try await planner.save(replacement, replacing: third, future: true)
+            #expect(events().map(\.title) == [title, title] + Array(repeating: replacement.title, count: 4))
+            try #require(events().count >= 5)
+            let fifth = events()[4]
+            try await planner.save(fifth, replacing: fifth, delete: true, future: true)
+            #expect(events().map(\.start) == expected.prefix(4).map(\.start))
+        }
+
         @Test func remindersRoundTrip() async throws {
             let peer = EKEventStore()
             let local = try #require(peer.calendars(for: .reminder).first { $0.source.sourceType == .local })

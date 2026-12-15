@@ -94,9 +94,7 @@ struct SharedDraft: View {
                             item.end = date.addingTimeInterval(length)
                         }), displayedComponents: item.allDay ? [.date] : [.date, .hourAndMinute])
                 if !item.task && !item.allDay { DatePicker("Ends", selection: $item.end, in: item.start...) }
-                Picker("Repeat", selection: $item.frequency) {
-                    ForEach(Period.allCases, id: \.self) { period in Text(period.rawValue.capitalized).tag(period) }
-                }
+                RepeatOptions(item: $item)
                 if let problem { Text(problem).foregroundStyle(.red) }
             }.formStyle(.grouped)
         }.task {

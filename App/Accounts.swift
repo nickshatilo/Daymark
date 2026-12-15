@@ -125,7 +125,7 @@ actor Accounts {
         return reminder
     }
 
-    func save(_ item: Entry, replacing original: Entry?) throws {
+    func save(_ item: Entry, replacing original: Entry?, future: Bool = false) throws {
         guard let calendar = store.calendar(withIdentifier: item.calendar),
             calendar.allowsContentModifications
         else { throw CalendarFailure.unavailable }
@@ -147,7 +147,18 @@ actor Accounts {
                     case .monthly: .monthly
                     case .yearly: .yearly
                     }
-                object.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: rule, interval: 1, end: nil))
+                let end =
+                    item.repeatCount.flatMap { $0 > 0 ? EKRecurrenceEnd(occurrenceCount: $0) : nil }
+                    ?? item.repeatUntil.map { EKRecurrenceEnd(end: $0) }
+                var calendar = Calendar.planner
+                if let zone = item.zone, let tz = TimeZone(identifier: zone) { calendar.timeZone = tz }
+                let days = item.weekdays(using: calendar).sorted().compactMap { EKWeekday(rawValue: $0) }
+                let recurrence = EKRecurrenceRule(
+                    recurrenceWith: rule, interval: item.interval,
+                    daysOfTheWeek: days.count > 1 ? days.map { EKRecurrenceDayOfWeek($0) } : nil,
+                    daysOfTheMonth: nil, monthsOfTheYear: nil, weeksOfTheYear: nil,
+                    daysOfTheYear: nil, setPositions: nil, end: end)
+                object.addRecurrenceRule(recurrence)
             }
         }
         var committed = false
@@ -177,19 +188,19 @@ actor Accounts {
             event.timeZone = item.zone.flatMap(TimeZone.init(identifier:))
             event.startDate = item.start
             event.endDate = item.end
-            try store.save(event, span: .thisEvent, commit: true)
+            try store.save(event, span: future ? .futureEvents : .thisEvent, commit: true)
             committed = true
         }
     }
 
-    func delete(_ item: Entry) throws {
+    func delete(_ item: Entry, future: Bool = false) throws {
         var committed = false
         defer { if !committed { store.reset() } }
         if item.task {
             try store.remove(reminder(item), commit: true)
             committed = true
         } else {
-            try store.remove(event(item), span: .thisEvent, commit: true)
+            try store.remove(event(item), span: future ? .futureEvents : .thisEvent, commit: true)
             committed = true
         }
     }

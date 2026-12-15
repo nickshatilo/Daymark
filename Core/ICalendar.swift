@@ -52,10 +52,76 @@ enum ICalendar {
         return result
     }
 
+    private static let dayCodes = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"]
+
+    private static func rule(for item: Entry, zone: TimeZone?) -> String {
+        var c = Calendar.planner
+        c.timeZone = zone ?? .gmt
+        var parts = ["FREQ=" + item.frequency.rawValue.uppercased()]
+        if item.interval != 1 { parts.append("INTERVAL=\(item.interval)") }
+        let days = item.weekdays(using: c).sorted()
+        if days.count > 1 {
+            parts.append("BYDAY=" + days.map { dayCodes[$0 - 1] }.joined(separator: ","))
+        }
+        if let count = item.repeatCount {
+            parts.append("COUNT=\(count)")
+        } else if let last = item.repeatUntil {
+            parts.append("UNTIL=" + stamp(last, allDay: item.allDay, zone: item.allDay ? zone : nil))
+        }
+        return "RRULE:" + parts.joined(separator: ";")
+    }
+
+    private static func parseRule(_ value: String, into entry: inout Entry) -> Bool {
+        var fields = [String: String]()
+        for component in value.uppercased().components(separatedBy: ";") {
+            let pair = component.components(separatedBy: "=")
+            guard pair.count == 2, fields[pair[0]] == nil,
+                ["FREQ", "INTERVAL", "COUNT", "UNTIL", "BYDAY"].contains(pair[0])
+            else { return false }
+            fields[pair[0]] = pair[1]
+        }
+        guard let frequency = Period(rawValue: (fields["FREQ"] ?? "").lowercased()), frequency != .none else {
+            return false
+        }
+        entry.frequency = frequency
+        if let value = fields["INTERVAL"] {
+            guard let interval = Int(value), (1...999).contains(interval) else { return false }
+            entry.repeatInterval = interval
+        }
+        if let value = fields["COUNT"] {
+            guard fields["UNTIL"] == nil, let count = Int(value), (1...9999).contains(count) else { return false }
+            entry.repeatCount = count
+        }
+        if let value = fields["UNTIL"] {
+            guard entry.allDay == (value.count == 8),
+                let last = Field("UNTIL:" + value)?.date, last >= entry.start
+            else { return false }
+            entry.repeatUntil = last
+        }
+        if let value = fields["BYDAY"] {
+            guard frequency == .weekly else { return false }
+            let codes = value.components(separatedBy: ",")
+            var days = Set<Int>()
+            for code in codes {
+                guard let index = dayCodes.firstIndex(of: code) else { return false }
+                days.insert(index + 1)
+            }
+            var c = Calendar.planner
+            if let zone = entry.zone, let tz = TimeZone(identifier: zone) { c.timeZone = tz }
+            guard days.remove(c.component(.weekday, from: entry.start)) != nil else { return false }
+            entry.extraWeekdays = days
+        }
+        return true
+    }
+
     static func encode(_ items: [Entry]) -> String {
         var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Daymark//Calendar//EN"]
         for item in items where !item.task {
-            let zone = item.allDay ? TimeZone.current : item.zone.flatMap(TimeZone.init(identifier:))
+            let zone =
+                item.allDay
+                ? TimeZone.current
+                : item.zone.flatMap(TimeZone.init(identifier:))
+                    ?? (item.frequency == .none ? nil : TimeZone.current)
             let params = item.allDay ? ";VALUE=DATE" : zone.map { ";TZID=\($0.identifier)" } ?? ""
             lines += [
                 "BEGIN:VEVENT", "UID:\(escape(item.key))@daymark.local",
@@ -67,7 +133,7 @@ enum ICalendar {
             if !item.notes.isEmpty { lines.append("DESCRIPTION:" + escape(item.notes)) }
             if !item.location.isEmpty { lines.append("LOCATION:" + escape(item.location)) }
             if !item.url.isEmpty { lines.append("URL:" + item.url.filter { !$0.isNewline }) }
-            if item.frequency != .none { lines.append("RRULE:FREQ=" + item.frequency.rawValue.uppercased()) }
+            if item.frequency != .none { lines.append(rule(for: item, zone: zone)) }
             lines.append("END:VEVENT")
         }
         lines.append("END:VCALENDAR")
@@ -127,13 +193,15 @@ enum ICalendar {
             } else if line == "END:VALARM" {
                 inAlarm = false
             } else if reading && !inAlarm, let field = Field(String(line)) {
+                if field.name == "RRULE", fields["RRULE"] != nil { fields["multipleRules"] = field }
                 fields[field.name] = field
             }
         }
         let exceptions = Set(events.filter { $0["RECURRENCE-ID"] != nil }.compactMap { $0["UID"]?.value })
         for fields in events {
             guard let first = fields["DTSTART"], let start = first.date,
-                fields["STATUS"]?.value != "CANCELLED", fields["DURATION"] == nil,
+                fields["STATUS"]?.value != "CANCELLED", fields["multipleRules"] == nil, fields["EXRULE"] == nil,
+                fields["DURATION"] == nil,
                 fields["RDATE"] == nil, fields["EXDATE"] == nil, fields["RECURRENCE-ID"] == nil,
                 !exceptions.contains(fields["UID"]?.value ?? "")
             else {
@@ -148,24 +216,16 @@ enum ICalendar {
                 batch.skipped += 1
                 continue
             }
-            var period = Period.none
-            if let rule = fields["RRULE"]?.value {
-                guard
-                    let match = Period.allCases.first(where: {
-                        $0 != .none && rule == "FREQ=" + $0.rawValue.uppercased()
-                    })
-                else {
-                    batch.skipped += 1
-                    continue
-                }
-                period = match
+            var entry = Entry(
+                calendar: calendar, title: unescape(fields["SUMMARY"]?.value ?? "(Untitled)"),
+                start: start, end: end, allDay: allDay, location: unescape(fields["LOCATION"]?.value ?? ""),
+                notes: unescape(fields["DESCRIPTION"]?.value ?? ""), url: fields["URL"]?.value ?? "",
+                zone: first.zone ?? (first.value.hasSuffix("Z") ? TimeZone.gmt.identifier : nil))
+            if let rule = fields["RRULE"]?.value, !parseRule(rule, into: &entry) {
+                batch.skipped += 1
+                continue
             }
-            batch.entries.append(
-                Entry(
-                    calendar: calendar, title: unescape(fields["SUMMARY"]?.value ?? "(Untitled)"),
-                    start: start, end: end, allDay: allDay, location: unescape(fields["LOCATION"]?.value ?? ""),
-                    notes: unescape(fields["DESCRIPTION"]?.value ?? ""), url: fields["URL"]?.value ?? "",
-                    frequency: period, zone: first.zone))
+            batch.entries.append(entry)
         }
         return batch
     }

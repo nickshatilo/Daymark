@@ -25,7 +25,11 @@ enum QuickAdd {
                 Double(value) * (duration[2].lowercased().hasPrefix("h") ? 3600 : 60))
         }
         let length = item.end.timeIntervalSince(item.start)
-        if let repeatWord = extract(#"\b(daily|weekly|monthly|yearly|every (?:day|week|month|year))\b"#) {
+        if let pattern = extract(#"\bevery\s+(other|[1-9]\d{0,2})\s+(day|week|month|year)s?\b"#) {
+            item.repeatInterval = Int(pattern[1]) ?? 2
+            item.frequency =
+                ["day": .daily, "week": .weekly, "month": .monthly, "year": .yearly][pattern[2].lowercased()] ?? .none
+        } else if let repeatWord = extract(#"\b(daily|weekly|monthly|yearly|every (?:day|week|month|year))\b"#) {
             item.frequency =
                 switch repeatWord[1].lowercased() {
                 case "daily", "every day": .daily
@@ -64,6 +68,10 @@ enum QuickAdd {
             } else {
                 line += " " + named[0]
             }
+        }
+        if item.frequency != .none, let limit = extract(#"\bfor\s+([1-9]\d{0,2})\s+(?:times|occurrences|sessions)\b"#) {
+            item.repeatCount = Int(limit[1])
+            item.repeatUntil = nil
         }
         var rangeEnd: Date?
         var hour = c.component(.hour, from: item.start)

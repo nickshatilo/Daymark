@@ -119,6 +119,7 @@ targets:
         excludes: [Info.plist]
       - Core/Calendar.swift
       - Core/QuickAdd.swift
+      - App/RepeatOptions.swift
       - App/Accounts.swift
     settings:
       PRODUCT_NAME: DaymarkShare
@@ -140,6 +141,7 @@ targets:
         excludes: [Info.plist]
       - Core/Calendar.swift
       - Core/QuickAdd.swift
+      - App/RepeatOptions.swift
       - App/Accounts.swift
     settings:
       PRODUCT_NAME: DaymarkShare

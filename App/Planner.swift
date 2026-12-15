@@ -263,6 +263,10 @@ final class Planner {
                 ? date
                 : c.at(c.component(.hour, from: template.start), c.component(.minute, from: template.start), on: date)
             item.end = item.start.addingTimeInterval(template.end.timeIntervalSince(template.start))
+            if let limit = template.repeatUntil {
+                item.repeatUntil = c.add(
+                    c.dateComponents([.day], from: c.startOfDay(for: template.start), to: date).day ?? 0, to: limit)
+            }
             if !source(item).writable { item.calendar = destination(task: item.task) }
         }
         edit = Edit(item: item)
@@ -296,7 +300,7 @@ final class Planner {
         }
     }
 
-    func save(_ item: Entry, replacing original: Entry?, delete: Bool = false) async throws {
+    func save(_ item: Entry, replacing original: Entry?, delete: Bool = false, future: Bool = false) async throws {
         let target = source(item)
         guard target.writable, target.task == item.task, original == nil || original?.remote == !target.local else {
             throw CalendarFailure.unavailable
@@ -314,9 +318,9 @@ final class Planner {
             else { throw CalendarFailure.unavailable }
         } else {
             if delete, let original {
-                try await accounts.delete(original)
+                try await accounts.delete(original, future: future)
             } else {
-                try await accounts.save(item, replacing: original)
+                try await accounts.save(item, replacing: original, future: future)
                 if library.hidden.contains(item.calendar) { change { $0.hidden.remove(item.calendar) } }
             }
             await reload()

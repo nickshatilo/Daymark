@@ -71,6 +71,10 @@ struct Entry: Identifiable, Codable, Hashable {
     var done = false
     var undated = false
     var frequency = Period.none
+    var repeatInterval: Int?
+    var repeatCount: Int?
+    var repeatUntil: Date?
+    var extraWeekdays: Set<Int>?
     var alertMinutes: Int?
     var zone: String?
     var remote = false
@@ -95,24 +99,42 @@ struct Entry: Identifiable, Codable, Hashable {
     func intersects(_ range: DateInterval) -> Bool {
         !undated && start < range.end && (task || end <= start ? start >= range.start : end > range.start)
     }
-    // Compute from the original anchor to avoid drifting after a short month or DST.
-    func occurrences(in range: DateInterval, using c: Calendar = .planner) -> [Entry] {
+    var interval: Int { min(999, max(1, repeatInterval ?? 1)) }
+    func weekdays(using c: Calendar) -> Set<Int> {
+        let first = c.component(.weekday, from: start)
+        guard frequency == .weekly else { return [first] }
+        return (extraWeekdays ?? []).intersection(1...7).union([first])
+    }
+
+    // RFC 5545 and EventKit anchor multi-week intervals on Monday.
+    func occurrences(in range: DateInterval, using calendar: Calendar = .planner) -> [Entry] {
         guard frequency != .none, !remote, !undated else { return intersects(range) ? [self] : [] }
+        var c = calendar
+        if let zone, !allDay, let tz = TimeZone(identifier: zone) { c.timeZone = tz }
         let unit = frequency.component
         let distance = c.dateComponents([unit], from: end, to: range.start).value(for: unit) ?? 0
-        var n = max(0, distance - 1)
+        var cycle = max(0, distance / interval - 1)
+        let first = (c.component(.weekday, from: start) + 5) % 7
+        let offsets = weekdays(using: c).map { ($0 + 5) % 7 - first }.sorted()
+        let omitted = offsets.filter { $0 < 0 }.count
+        let days = max(1, c.dateComponents([.day], from: start, to: end).day ?? 1)
         var results = [Entry]()
         while true {
-            var copy = self
-            copy.start = c.add(n, unit, to: start)
-            if copy.start >= range.end { break }
-            let dayCount = c.dateComponents([.day], from: start, to: end).day ?? 1
-            copy.end =
-                allDay
-                ? c.add(max(1, dayCount), to: copy.start)
-                : copy.start.addingTimeInterval(end.timeIntervalSince(start))
-            if copy.intersects(range) { results.append(copy) }
-            n += 1
+            guard let anchor = c.date(byAdding: unit, value: cycle * interval, to: start) else { break }
+            for (index, offset) in offsets.enumerated() {
+                let position = cycle * offsets.count + index - omitted
+                if position < 0 { continue }
+                if let repeatCount, position >= repeatCount { return results }
+                var copy = self
+                copy.start = c.add(offset, to: anchor)
+                if copy.start >= range.end || copy.start > (repeatUntil ?? .distantFuture) { return results }
+                copy.end =
+                    allDay
+                    ? c.add(days, to: copy.start)
+                    : copy.start.addingTimeInterval(end.timeIntervalSince(start))
+                if copy.intersects(range) { results.append(copy) }
+            }
+            cycle += 1
         }
         return results
     }
