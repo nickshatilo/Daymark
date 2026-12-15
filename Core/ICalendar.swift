@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// A deliberately narrow interchange format. Never flatten a bounded series into an endless one.
@@ -171,7 +172,7 @@ enum ICalendar {
         }
     }
 
-    static func decode(_ text: String, calendar: String) -> Batch {
+    static func decode(_ text: String, calendar: String, stableKeys: Bool = false) -> Batch {
         var batch = Batch()
         var events = [[String: Field]]()
         var fields = [String: Field]()
@@ -224,6 +225,12 @@ enum ICalendar {
             if let rule = fields["RRULE"]?.value, !parseRule(rule, into: &entry) {
                 batch.skipped += 1
                 continue
+            }
+            if stableKeys {
+                let identity = fields["UID"]?.value ?? (entry.title + "|" + first.value)
+                let digest = SHA256.hash(data: Data(identity.utf8))
+                entry.key = calendar + ":" + Data(digest).base64EncodedString()
+                entry.free = fields["TRANSP"]?.value == "TRANSPARENT"
             }
             batch.entries.append(entry)
         }

@@ -29,6 +29,8 @@ struct Edit: Identifiable {
 }
 
 struct Library: Codable {
+    var feeds: [CalendarFeed]?
+    var onDeviceEntries: [Entry] { items + (feeds ?? []).flatMap(\.entries) }
     var todoist: Bool?
     var liveLead: Int?
     var hideLiveTitle: Bool?
@@ -64,7 +66,7 @@ final class Planner {
         func updateLiveActivity() {
             guard !demo, scheduleAlerts, lastRead != nil else { return }
             let window = WidgetData.window(now: .now)
-            let items = widgetRemote + library.items.flatMap { $0.occurrences(in: window) }
+            let items = widgetRemote + library.onDeviceEntries.flatMap { $0.occurrences(in: window) }
             let included = selected
             let relevant = items.filter {
                 included.contains($0.calendar) && library.hiddenItems?.contains($0.id) != true
@@ -77,6 +79,9 @@ final class Planner {
     var notificationIssue: String?
     let c = Calendar.planner
     let accounts = Accounts()
+    let feedReader = FeedReader()
+    var readingFeeds = Set<String>()
+    var failedFeeds = Set<String>()
     private let todoist = TodoistAccount()
     private var todoistRevision = 0
     private var todoistRead: Date?
@@ -231,7 +236,9 @@ final class Planner {
         return true
     }
     var problem: String?
-    var sources: [Source] { Source.offline + library.extra + snapshot.sources + external.sources }
+    var sources: [Source] {
+        Source.offline + library.extra + snapshot.sources + external.sources + (library.feeds ?? []).map(\.source)
+    }
     private(set) var focusName: String?
     var focusIDs: Set<String>? { focusName.map { library.sets[$0] ?? [] } }
     func setFocus(_ name: String?) {
@@ -273,7 +280,7 @@ final class Planner {
         rebuild()
     }
 
-    func reload(refresh: Bool = false) async {
+    func reload(refresh: Bool = false, forceFeeds: Bool = true) async {
         generation += 1
         let token = generation
         loading = true
@@ -295,6 +302,7 @@ final class Planner {
         loading = false
         rebuild()
         publishWidgets()
+        if refresh { await refreshSubscriptions(force: forceFeeds) }
         await refreshTodoist(force: refresh)
         if publishes { await loadWeather(force: refresh) }
     }
@@ -307,7 +315,7 @@ final class Planner {
     private func rebuild() {
         let window = range
         let entries =
-            library.items.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
+            library.onDeviceEntries.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
             + external.entries
         var seen = Set<String>()
         let included = selected

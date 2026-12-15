@@ -1,11 +1,10 @@
 import Foundation
 
 enum TodoistError: LocalizedError {
-    case keychain, invalid, conflict, unavailable, credentials, rateLimit, recurring, missingDate
+    case invalid, conflict, unavailable, credentials, rateLimit, recurring, missingDate
 
     var errorDescription: String? {
         switch self {
-        case .keychain: "Daymark could not access its Todoist entry in Keychain."
         case .invalid: "Todoist returned an unreadable response. Refresh before making changes."
         case .conflict: "This task changed in Todoist. Refresh and reopen it before editing."
         case .unavailable: "Could not reach Todoist or save the change. Refresh before retrying."

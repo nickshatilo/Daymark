@@ -61,7 +61,10 @@ struct Calendars: View {
                         #endif
                     }
                 }
-                if !plan.demo { TodoistSettings() }
+                if !plan.demo {
+                    TodoistSettings()
+                    SubscriptionSettings()
+                }
                 ViewSettings()
                 #if os(iOS)
                     if !plan.demo { LiveSettings() }

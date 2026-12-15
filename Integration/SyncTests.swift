@@ -12,6 +12,17 @@
         private let c = Calendar.planner
         private var start: Date { c.at(12, on: c.add(1, to: .now)) }
 
+        @Test func subscriptionAddressStorage() throws {
+            let key = KeychainItem(service: "daymark-test", account: UUID().uuidString)
+            defer { try? key.delete() }
+            try key.store("https://example.org/first.ics")
+            #expect(try key.read() == "https://example.org/first.ics")
+            try key.store("https://example.org/second.ics")
+            #expect(try key.read() == "https://example.org/second.ics")
+            try key.delete()
+            #expect(throws: KeychainItem.Failure.self) { try key.read() }
+        }
+
         @Test func printableSchedule() throws {
             let rows = (1...35).map { number in
                 ScheduleRow(

@@ -10,7 +10,7 @@ extension Planner {
             return
         }
         let window = WidgetData.window(now: .now)
-        let local = library.items.flatMap { $0.occurrences(in: window) }
+        let local = library.onDeviceEntries.flatMap { $0.occurrences(in: window) }
         let colors = Dictionary(sources.map { ($0.id, $0.rgb) }, uniquingKeysWith: { first, _ in first })
         let rows = (local + widgetRemote + external.entries).filter {
             !$0.done && !$0.undated && $0.intersects(window)
@@ -70,7 +70,7 @@ extension Planner {
         guard !demo else { return }
         while !Task.isCancelled {
             do { try await Task.sleep(for: .seconds(300)) } catch { return }
-            await reload(refresh: true)
+            await reload(refresh: true, forceFeeds: false)
         }
     }
 
