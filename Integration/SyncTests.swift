@@ -10,6 +10,24 @@
         private let c = Calendar.planner
         private var start: Date { c.at(12, on: c.add(1, to: .now)) }
 
+        @Test func focusRestoresManualSelection() {
+            let plan = Planner(demo: true)
+            plan.change { lib in
+                lib.sets["Office"] = ["work"]
+                lib.hidden = ["work"]
+            }
+            let original = plan.visible
+            #expect(!original.isEmpty)
+            plan.setFocus("Office")
+            #expect(!plan.visible.isEmpty)
+            #expect(plan.visible.allSatisfy { $0.calendar == "work" })
+            #expect(plan.destination(task: false) == "work")
+            plan.setFocus("Removed")
+            #expect(plan.visible.isEmpty)
+            plan.setFocus(nil)
+            #expect(plan.visible == original)
+        }
+
         @Test func readAndWriteTwoStores() async throws {
             // Simulator-only. Never use a cloud-backed calendar or a calendar belonging to a user.
             let peer = EKEventStore()
@@ -39,11 +57,19 @@
             peer.reset()
             let changed = try #require(peer.calendarItem(withIdentifier: original.key) as? EKEvent)
             #expect(changed.title == edit.title)
+            let stale = try #require(planner.items(date).first { $0.key == original.key })
+            changed.title = title + " external"
+            try peer.save(changed, span: .thisEvent, commit: true)
+            do {
+                try await planner.save(stale, replacing: stale)
+                Issue.record("A stale draft overwrote the external edit")
+            } catch CalendarFailure.changed {}
             changed.startDate = date.addingTimeInterval(600)
             try peer.save(changed, span: .thisEvent, commit: true)
             await planner.reload()
             let moved = try #require(planner.items(date).first { $0.key == original.key })
             #expect(moved.start == date.addingTimeInterval(600))
+            #expect(moved.title == title + " external")
             try await planner.save(moved, replacing: moved, delete: true)
             peer.reset()
             #expect(peer.calendarItem(withIdentifier: original.key) == nil)

@@ -23,6 +23,15 @@ struct DaymarkApp: App {
                     Button("Calendars…") { plan.showCalendars = true }.keyboardShortcut(",")
                     Button("Refresh") { Task { await plan.reload(refresh: true) } }.keyboardShortcut("r")
                 }
+                CommandMenu("Calendar Sets") {
+                    Button("All Calendars") { plan.change { $0.hidden.removeAll() } }
+                        .keyboardShortcut("1", modifiers: .control)
+                    ForEach(Array(plan.library.sets.keys.sorted().prefix(8).enumerated()), id: \.element) {
+                        index, name in
+                        Button(name) { plan.applySet(name) }
+                            .keyboardShortcut(KeyEquivalent(Character(String(index + 2))), modifiers: .control)
+                    }
+                }
                 CommandMenu("Navigate") {
                     Button("Today") { plan.today() }.keyboardShortcut("t")
                     Button("Openings…") { plan.showOpenings = true }
@@ -62,6 +71,7 @@ struct Root: View {
             #if os(macOS)
                 plan.updateDock()
             #endif
+            await plan.refreshFocus()
             await plan.reload(refresh: true)
         }
         .task(id: phase) { if phase == .active { await plan.syncInForeground() } }
@@ -76,7 +86,12 @@ struct Root: View {
             Task { await plan.reload() }
         }
         .onChange(of: phase) { _, value in
-            if value == .active { plan.storeChanged() }
+            if value == .active {
+                Task {
+                    await plan.refreshFocus()
+                    plan.storeChanged()
+                }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             plan.storeChanged()

@@ -42,6 +42,23 @@ struct WidgetTests {
         #expect(data.filtered(set: "Saved", events: true, tasks: true, allDay: true).isEmpty)
     }
 
+    @Test func focusLimitsNamedAndDefaultWidgets() {
+        var data = WidgetData()
+        let one = WidgetItem(entry(9, 10), color: 23)
+        var two = entry(10, 12)
+        two.calendar = "work"
+        data.items = [one, WidgetItem(two, color: 3)]
+        data.hidden = ["personal"]
+        data.sets = ["Saved": ["work"]]
+        data.focus = ["personal"]
+        #expect(data.filtered(set: nil, events: true, tasks: true, allDay: true).map(\.id) == [one.id])
+        #expect(data.filtered(set: "Saved", events: true, tasks: true, allDay: true).isEmpty)
+        data.focus = []
+        #expect(data.filtered(set: nil, events: true, tasks: true, allDay: true).isEmpty)
+        data.focus = nil
+        #expect(data.filtered(set: nil, events: true, tasks: true, allDay: true).map(\.id) == [two.id])
+    }
+
     @Test func widgetDataExcludesNotesAndURLs() throws {
         var source = entry(9, 10)
         source.notes = "Do not copy this note"

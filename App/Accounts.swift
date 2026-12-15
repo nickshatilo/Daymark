@@ -62,7 +62,9 @@ actor Accounts {
         return read(task, start: date, end: date.addingTimeInterval(1800), allDay: parts?.hour == nil)
     }
 
-    func destinations() -> Snapshot {
+    func destinations() -> Snapshot { Self.destinations(in: store) }
+
+    private static func destinations(in store: EKEventStore) -> Snapshot {
         var result = Snapshot()
         if EKEventStore.authorizationStatus(for: .event) == .fullAccess {
             result.sources += store.calendars(for: .event).map { Self.source($0, task: false) }
@@ -76,7 +78,10 @@ actor Accounts {
     }
 
     func load(_ range: DateInterval, refresh: Bool, completed: Bool = false) async -> Snapshot {
-        var result = destinations()
+        // An asynchronous reminder fetch can overlap a save on the actor. Never reset its store.
+        let store = EKEventStore()
+        defer { withExtendedLifetime(store) {} }
+        var result = Self.destinations(in: store)
         let events = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         let tasks = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
         if refresh && (events || tasks) { store.refreshSourcesIfNecessary() }
@@ -126,6 +131,8 @@ actor Accounts {
     }
 
     func save(_ item: Entry, replacing original: Entry?, future: Bool = false) throws {
+        // Revalidate against the latest committed version before mutating anything.
+        store.reset()
         guard let calendar = store.calendar(withIdentifier: item.calendar),
             calendar.allowsContentModifications
         else { throw CalendarFailure.unavailable }
@@ -194,6 +201,7 @@ actor Accounts {
     }
 
     func delete(_ item: Entry, future: Bool = false) throws {
+        store.reset()
         var committed = false
         defer { if !committed { store.reset() } }
         if item.task {

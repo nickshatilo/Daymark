@@ -53,6 +53,7 @@
 		A08678B1CCB1DC59D2BBC5EE /* TravelOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA10261015772BC9C87C2C4 /* TravelOptions.swift */; };
 		A2891F5178846BEA1749181C /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		A4E0CAA84AA7396A1DB56AAC /* SystemEventDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A97D664F2A22FC84B5982E /* SystemEventDetails.swift */; };
+		A721E886AD18107B4B68168F /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */; };
 		AAAA36DB6400E6C6B4291E5A /* Planner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BAE29B7690E43D243638BEE /* Planner.swift */; };
 		B3A5FC1501A76B4A33DB3E58 /* AlertPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE6324BE5E13E50869714E7 /* AlertPlan.swift */; };
 		B40F050FCDE9C775A8BF0419 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
@@ -71,6 +72,7 @@
 		D59619DA5AC3A9E87502EDF3 /* WidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */; };
 		D9156B57122A7C11616B96EC /* Openings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ED41936513987BB23A128CF /* Openings.swift */; };
 		DB3737AEE1C8DEB8F5B37681 /* DaymarkWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */; };
+		DC54C148B741CC7615043523 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */; };
 		DD1EDE8E491004CA8360B411 /* WidgetsMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4C7B4C4529C0AC4380D1AF2D /* WidgetsMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E022339F209CCE2DABFB6A7B /* TravelOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA10261015772BC9C87C2C4 /* TravelOptions.swift */; };
 		E1CACA3FCE25210E1E27E432 /* Mobile.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F6AB697EBCC12A3865A27226 /* Mobile.xcassets */; };
@@ -174,6 +176,7 @@
 		B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatOptions.swift; sourceTree = "<group>"; };
 		B435B78ECF5A94238CA711D7 /* Timeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Timeline.swift; sourceTree = "<group>"; };
 		BA75A0A9EAD64F4B8EB520F4 /* ShareController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareController.swift; sourceTree = "<group>"; };
+		C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
 		C436B1C4D182A08532553CE0 /* Samples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Samples.swift; sourceTree = "<group>"; };
 		C53117264731E5417B42F89F /* DaymarkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaymarkApp.swift; sourceTree = "<group>"; };
 		CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetView.swift; sourceTree = "<group>"; };
@@ -209,6 +212,7 @@
 				9BAE29B7690E43D243638BEE /* Planner.swift */,
 				B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */,
 				C436B1C4D182A08532553CE0 /* Samples.swift */,
+				C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */,
 				19998CA3464AD8BCDA96621C /* Sync.swift */,
 				A5A97D664F2A22FC84B5982E /* SystemEventDetails.swift */,
 				B435B78ECF5A94238CA711D7 /* Timeline.swift */,
@@ -521,6 +525,7 @@
 				587F1C1B03CB90B8D3F3F24C /* QuickAdd.swift in Sources */,
 				C79C991733B857B163548808 /* RepeatOptions.swift in Sources */,
 				8D4391D40A2CA59ECB8ADCDB /* Samples.swift in Sources */,
+				DC54C148B741CC7615043523 /* Shortcuts.swift in Sources */,
 				7E5E1C8F604D5863FEDB70BA /* Sync.swift in Sources */,
 				A4E0CAA84AA7396A1DB56AAC /* SystemEventDetails.swift in Sources */,
 				D5255D5AC13350C61A394D44 /* Timeline.swift in Sources */,
@@ -564,6 +569,7 @@
 				25BD62FCB364A99F2F01397F /* QuickAdd.swift in Sources */,
 				D58FF599445FA2A3E60B8351 /* RepeatOptions.swift in Sources */,
 				D36EE8685396FF2205383B8D /* Samples.swift in Sources */,
+				A721E886AD18107B4B68168F /* Shortcuts.swift in Sources */,
 				F2F4C51652E988163DBC9F76 /* Sync.swift in Sources */,
 				00BFB2E54F0FBD8430329630 /* SystemEventDetails.swift in Sources */,
 				C73D527CAE1E8E371871AB31 /* Timeline.swift in Sources */,

@@ -26,6 +26,12 @@ Daymark uses EventKit. The operating system handles provider authentication, sto
 
 On recent iOS versions Calendar Accounts is in Settings → Apps → Calendar. On older versions look under Settings → Calendar → Accounts. If access was denied, enable full access in Privacy & Security. The app listens for EventKit changes, re-reads on activation and requests a source refresh on launch and every five minutes while the window is active. **Refresh All** requests a refresh immediately. The read timestamp shows when Daymark last read the device store. Only the operating system and provider know when a server acknowledged a change. Provider availability, sync delays, sharing rights and organization policies still apply.
 
+## Shortcuts and Focus
+
+Use Shortcuts to show a date and view, search, draft an item from text, change or list calendar sets, or find visible calendars, daily schedules, overdue tasks, open tasks and the next item. Drafts require review and saving in Daymark. Find Calendar Items returns text and requires device authentication. Queries are limited to the loaded calendar range.
+
+Save sets in Manage Calendars. Use the menu beside a saved set to duplicate it or replace its selection. On Mac, Control-1 shows all calendars and Control-2 through Control-9 switch among the first eight saved sets in alphabetical order. In System Settings → Focus, add the Daymark filter and choose a saved set. The filter temporarily overrides manual visibility. Named widgets show only the intersection of their set and the Focus set when refreshed. If the set is removed, the filtered view stays empty until Focus ends or changes. Alerts are separate from visibility.
+
 ## Widgets and extensions
 
 On Mac, right-click the desktop, choose **Edit Widgets**, and search for Daymark. On iOS, use the Home Screen widget gallery or customize the Lock Screen. Open Daymark once and connect calendars first. WidgetKit controls refresh timing. To change the calendar set, event and task filters, heat map, title visibility, weather or action, edit the widget in the system gallery. Choosing a saved set overrides the current app selection. Delete or hide a single item in Daymark to remove it from the upcoming list.
@@ -67,7 +73,7 @@ Local entries, sets, defaults, templates and optional weather preferences live i
 
 Calendar file import handles UTF-8 .ics files up to 5 MB with basic VEVENT dates, titles, locations, notes, URLs and simple daily, weekly, monthly or yearly recurrence. It imports copies into Personal. Reimporting creates duplicates. Review the skipped count. Supported repeat rules can include INTERVAL, COUNT or UNTIL, and BYDAY for weekly series. Exceptions, duration-only events, unknown time zones and more complex rules are skipped. Local monthly repeats clamp to the last day of a short month. Export includes all local events, including hidden ones. It omits tasks, account calendars, attendees, attachments and alarms.
 
-Daymark supports simple English quick entry. Local series edits affect the whole series. Use the provider calendar to change existing account recurrence rules or manage invitation features that the system editor does not expose. Local tasks do not repeat. System calendar and reminder alerts depend on the provider and OS notification settings. Direct provider sign-in, account-independent settings sync, external task services, a custom invitation editor, native conference creation, scheduling polls, public booking pages, live traffic departure updates, Quick Look, Focus filters and watch apps are outside this release.
+Daymark supports simple English quick entry. Local series edits affect the whole series. Use the provider calendar to change existing account recurrence rules or manage invitation features that the system editor does not expose. Local tasks do not repeat. System calendar and reminder alerts depend on the provider and OS notification settings. Direct provider sign-in, account-independent settings sync, external task services, a custom invitation editor, native conference creation, scheduling polls, public booking pages, live traffic departure updates, Quick Look and watch apps are outside this release.
 
 ## Development
 
@@ -79,7 +85,7 @@ xcodebuild -project Daymark.xcodeproj -scheme DaymarkMac -destination 'platform=
 xcodebuild -project Daymark.xcodeproj -scheme DaymarkMobile -destination 'generic/platform=iOS Simulator' build
 ```
 
-The DaymarkMobile test scheme includes four simulator integration tests. Launch Daymark on an iOS simulator with Calendar and Reminders access and local stores before running Product → Test. Tests use simulator-local entries and a separate event calendar. They verify two-store edits, series splitting and deletion, reminder completion, the shared file and SwiftUI rendering for the supported widget families. They do not verify a provider server or OS gallery placement.
+The DaymarkMobile test scheme includes simulator integration tests. Launch Daymark on an iOS simulator with Calendar and Reminders access and local stores before running Product → Test. Tests use simulator-local entries and a separate event calendar. They verify Focus restoration, two-store edits, stale draft rejection, series splitting and deletion, reminder completion, the shared file and SwiftUI rendering for the supported widget families. They do not verify a provider server or OS gallery placement.
 
 Add the launch argument `--demo` in Xcode to start with temporary sample data. This mode skips system calendar access and does not persist edits. Quit and remove the argument to resume normal use. To regenerate the original icon assets, run `swift Tools/Icon.swift` from the repository root.
 

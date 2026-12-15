@@ -4,7 +4,7 @@ import WidgetKit
 
 extension Planner {
     func publishWidgets() {
-        guard !demo, lastRead != nil else { return }
+        guard publishes, !demo, lastRead != nil else { return }
         guard let file = WidgetData.file else {
             widgetIssue = "The shared widget container is unavailable."
             return
@@ -17,6 +17,7 @@ extension Planner {
         data.items = rows.map { WidgetItem($0, color: colors[$0.calendar] ?? 0x0088e8) }.sorted { $0.id < $1.id }
         data.sets = library.sets
         data.hidden = library.hidden
+        data.focus = focusIDs
         data.combine = library.combine == true
         data.excluded = library.hiddenItems ?? []
         if library.showDeclined != true { data.excluded.formUnion(rows.filter { $0.declined == true }.map(\.id)) }

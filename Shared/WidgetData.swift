@@ -40,6 +40,7 @@ struct WidgetData: Codable, Equatable, Sendable {
     var items = [WidgetItem]()
     var sets = [String: Set<String>]()
     var hidden = Set<String>()
+    var focus: Set<String>?
     var weather = [Date: DayWeather]()
     var combine = false
     var excluded = Set<String>()
@@ -66,7 +67,8 @@ struct WidgetData: Codable, Equatable, Sendable {
         let ids = set.flatMap { sets[$0] }
         var seen = Set<String>()
         return items.sorted { $0.start < $1.start }.filter { item in
-            guard ids?.contains(item.calendar) ?? !hidden.contains(item.calendar),
+            let visible = ids?.contains(item.calendar) ?? (focus != nil || !hidden.contains(item.calendar))
+            guard visible, focus?.contains(item.calendar) ?? true,
                 !excluded.contains(item.id),
                 item.task ? tasks : events, allDay || !item.allDay
             else { return false }

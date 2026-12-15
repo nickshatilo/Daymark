@@ -5,6 +5,7 @@ struct SetPicker: View {
     @Environment(Planner.self) private var plan
     var body: some View {
         Menu {
+            if let focus = plan.focusName { Text("Focus is showing " + focus) }
             Button("All Calendars") { plan.change { $0.hidden.removeAll() } }
             ForEach(plan.library.sets.keys.sorted(), id: \.self) { name in
                 Button(name) { plan.applySet(name) }
@@ -83,20 +84,41 @@ struct Calendars: View {
                     )
                 }
                 Section("Calendar sets") {
+                    if let focus = plan.focusName {
+                        Text(
+                            "Focus is showing " + focus
+                                + ". Changes to the manual selection take effect when Focus ends.")
+                    }
                     Button("Show All") { plan.change { $0.hidden.removeAll() } }
                     ForEach(plan.library.sets.keys.sorted(), id: \.self) { name in
                         HStack {
                             Button(name) { plan.applySet(name) }
                             Spacer()
-                            Button("Remove set", systemImage: "trash", role: .destructive) {
-                                plan.change { $0.sets[name] = nil }
-                            }.labelStyle(.iconOnly)
+                            Menu {
+                                Button("Replace with Current Selection") {
+                                    let selected = plan.manualSelection
+                                    plan.change { $0.sets[name] = selected }
+                                }
+                                Button("Duplicate") {
+                                    var copy = name + " Copy"
+                                    var n = 2
+                                    while plan.library.sets[copy] != nil {
+                                        copy = name + " Copy " + String(n)
+                                        n += 1
+                                    }
+                                    plan.change { $0.sets[copy] = $0.sets[name] }
+                                }
+                                Button("Remove Set", role: .destructive) { plan.change { $0.sets[name] = nil } }
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                            }
+                            .accessibilityLabel("Edit " + name)
                         }.buttonStyle(.borderless)
                     }
                     HStack {
                         TextField("New set name", text: $setName)
                         Button("Save Selection") {
-                            let selected = plan.selected
+                            let selected = plan.manualSelection
                             plan.change { $0.sets[setName] = selected }
                             setName = ""
                         }.disabled(

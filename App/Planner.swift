@@ -55,11 +55,12 @@ extension Source {
 final class Planner {
     static let shared = Planner(scheduleAlerts: true)
     private let scheduleAlerts: Bool
+    let publishes: Bool
     private let notifications = LocalNotifications()
     var notificationIssue: String?
     let c = Calendar.planner
     let accounts = Accounts()
-    let demo = CommandLine.arguments.contains("--demo")
+    let demo: Bool
     private let file = URL.applicationSupportDirectory.appending(path: "Daymark/library.json")
     var forecast = [Date: Forecast]()
     var weatherIssue: String?
@@ -101,7 +102,7 @@ final class Planner {
     private(set) var visible = [Entry]()
     var date = Calendar.planner.startOfDay(for: .now) {
         didSet {
-            if c.component(.year, from: date) != c.component(.year, from: oldValue) {
+            if publishes && c.component(.year, from: date) != c.component(.year, from: oldValue) {
                 Task { await reload() }
             }
         }
@@ -148,17 +149,30 @@ final class Planner {
     }
     var problem: String?
     var sources: [Source] { Source.offline + library.extra + snapshot.sources }
+    private(set) var focusName: String?
+    var focusIDs: Set<String>? { focusName.map { library.sets[$0] ?? [] } }
+    func setFocus(_ name: String?) {
+        guard name != focusName else { return }
+        focusName = name
+        rebuild()
+        publishWidgets()
+    }
     var selectionName: String {
+        if let focusName { return "Focus · " + focusName }
         if library.hidden.isEmpty { return "All Calendars" }
         return library.sets.keys.sorted().first { library.sets[$0] == selected } ?? "Custom"
     }
-    var selected: Set<String> { Set(sources.map(\.id)).subtracting(library.hidden) }
+    var manualSelection: Set<String> { Set(sources.map(\.id)).subtracting(library.hidden) }
+    var selected: Set<String> { focusIDs ?? manualSelection }
     var range: DateInterval {
         let start = c.start(.year, date)
         return DateInterval(start: c.add(-93, to: start), end: c.add(93, to: c.add(1, .year, to: start)))
     }
 
-    init(scheduleAlerts: Bool = false) {
+    init(scheduleAlerts: Bool = false, publishes: Bool = true, demo: Bool = CommandLine.arguments.contains("--demo"))
+    {
+        self.demo = demo
+        self.publishes = publishes
         self.scheduleAlerts = scheduleAlerts
         #if os(iOS)
             mode = .agenda
@@ -198,7 +212,7 @@ final class Planner {
         loading = false
         rebuild()
         publishWidgets()
-        await loadWeather(force: refresh)
+        if publishes { await loadWeather(force: refresh) }
     }
 
     func connect(tasks: Bool) async throws {
@@ -210,8 +224,9 @@ final class Planner {
         let window = range
         let entries = library.items.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
         var seen = Set<String>()
+        let included = selected
         visible = entries.filter { item in
-            guard !library.hidden.contains(item.calendar), !item.done || library.showCompleted == true,
+            guard included.contains(item.calendar), !item.done || library.showCompleted == true,
                 item.declined != true || library.showDeclined == true,
                 library.showHidden == true || library.hiddenItems?.contains(item.id) != true
             else { return false }
@@ -257,7 +272,8 @@ final class Planner {
     func destination(task: Bool) -> String {
         let preferred =
             task ? library.taskDefault ?? snapshot.taskDefault : library.eventDefault ?? snapshot.eventDefault
-        let writable = sources.filter { $0.task == task && $0.writable && !library.hidden.contains($0.id) }
+        let included = selected
+        let writable = sources.filter { $0.task == task && $0.writable && included.contains($0.id) }
         return writable.first { $0.id == preferred }?.id
             ?? writable.first { $0.synchronized == true }?.id
             ?? writable.first { !$0.local }?.id ?? writable.first?.id ?? (task ? "tasks" : "personal")
@@ -327,7 +343,7 @@ final class Planner {
                     lib.items.removeAll { $0.key == item.key }
                     if !delete {
                         lib.items.append(item)
-                        lib.hidden.remove(item.calendar)
+                        if focusName == nil { lib.hidden.remove(item.calendar) }
                     }
                 })
             else { throw CalendarFailure.unavailable }
@@ -336,7 +352,9 @@ final class Planner {
                 try await accounts.delete(original, future: future)
             } else {
                 try await accounts.save(item, replacing: original, future: future)
-                if library.hidden.contains(item.calendar) { change { $0.hidden.remove(item.calendar) } }
+                if focusName == nil && library.hidden.contains(item.calendar) {
+                    change { $0.hidden.remove(item.calendar) }
+                }
             }
             await reload()
         }
