@@ -131,7 +131,8 @@ struct MonthLine: View {
             } else if !item.allDay {
                 Circle().fill(color).frame(width: compact ? 5 : 7)
             }
-            Text(item.title).fontWeight(.medium).minimumScaleFactor(0.89)
+            Text(item.title).strikethrough(item.done || item.declined == true).fontWeight(.medium).minimumScaleFactor(
+                0.89)
             Spacer(minLength: 0)
             if !compact && showTimes && !item.allDay {
                 Text(item.start, style: .time).font(.system(size: 10)).fixedSize().foregroundStyle(.secondary)

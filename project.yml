@@ -7,8 +7,11 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     GENERATE_INFOPLIST_FILE: YES
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: "0.2.0"
+    DAYMARK_GROUP: group.org.daymarkcalendar.Daymark
+    INFOPLIST_KEY_DaymarkGroup: "$(DAYMARK_GROUP)"
+    INFOPLIST_FILE: Info.plist
+    CURRENT_PROJECT_VERSION: 2
     PRODUCT_BUNDLE_IDENTIFIER: org.daymarkcalendar.Daymark
     PRODUCT_NAME: Daymark
     INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: Daymark reads your calendars and saves edits to the account you choose.
@@ -19,8 +22,14 @@ targets:
   DaymarkMac:
     type: application
     platform: macOS
-    sources: [App, Core, Mac.xcassets]
+    sources: [App, Core, Shared, Mac.xcassets]
+    dependencies:
+      - target: ShareMac
+        embed: true
+      - target: WidgetsMac
+        embed: true
     settings:
+      DAYMARK_GROUP: "$(TeamIdentifierPrefix)org.daymarkcalendar.Daymark.shared"
       CODE_SIGN_IDENTITY: "-"
       ENABLE_HARDENED_RUNTIME: YES
       CODE_SIGN_ENTITLEMENTS: Daymark.entitlements
@@ -28,11 +37,116 @@ targets:
   DaymarkMobile:
     type: application
     platform: iOS
-    sources: [App, Core, Mobile.xcassets]
+    sources: [App, Core, Shared, Mobile.xcassets]
+    dependencies:
+      - target: ShareMobile
+        embed: true
+      - target: WidgetsMobile
+        embed: true
     settings:
+      CODE_SIGN_ENTITLEMENTS: Mobile.entitlements
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
       INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
       INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
       TARGETED_DEVICE_FAMILY: "1,2"
-    scheme: {}
+    scheme:
+      testTargets: [DaymarkSyncTests]
+
+  WidgetsMac:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Widgets
+        excludes: [Info.plist]
+      - Shared
+      - Core/Calendar.swift
+      - App/Accounts.swift
+    settings:
+      PRODUCT_NAME: DaymarkWidgets
+      PRODUCT_BUNDLE_IDENTIFIER: org.daymarkcalendar.Daymark.Widgets
+      INFOPLIST_FILE: Widgets/Info.plist
+      ASSETCATALOG_COMPILER_APPICON_NAME: ""
+      SKIP_INSTALL: YES
+      APPLICATION_EXTENSION_API_ONLY: YES
+      CODE_SIGN_ENTITLEMENTS: Daymark.entitlements
+      DAYMARK_GROUP: "$(TeamIdentifierPrefix)org.daymarkcalendar.Daymark.shared"
+      CODE_SIGN_IDENTITY: "-"
+      ENABLE_HARDENED_RUNTIME: YES
+
+  WidgetsMobile:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        excludes: [Info.plist]
+      - Shared
+      - Core/Calendar.swift
+      - App/Accounts.swift
+    settings:
+      PRODUCT_NAME: DaymarkWidgets
+      PRODUCT_BUNDLE_IDENTIFIER: org.daymarkcalendar.Daymark.Widgets
+      INFOPLIST_FILE: Widgets/Info.plist
+      ASSETCATALOG_COMPILER_APPICON_NAME: ""
+      SKIP_INSTALL: YES
+      APPLICATION_EXTENSION_API_ONLY: YES
+      CODE_SIGN_ENTITLEMENTS: Mobile.entitlements
+      TARGETED_DEVICE_FAMILY: "1,2"
+
+  DaymarkSyncTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Integration
+      - Widgets/DaymarkWidgets.swift
+      - Widgets/WidgetView.swift
+    settings:
+      PRODUCT_NAME: DaymarkSyncTests
+      PRODUCT_BUNDLE_IDENTIFIER: org.daymarkcalendar.Daymark.SyncTests
+      INFOPLIST_FILE: ""
+      ASSETCATALOG_COMPILER_APPICON_NAME: ""
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_TEST"
+      TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Daymark.app/Daymark"
+      BUNDLE_LOADER: "$(TEST_HOST)"
+    dependencies:
+      - target: DaymarkMobile
+
+  ShareMac:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Share
+        excludes: [Info.plist]
+      - Core/Calendar.swift
+      - Core/QuickAdd.swift
+      - App/Accounts.swift
+    settings:
+      PRODUCT_NAME: DaymarkShare
+      PRODUCT_BUNDLE_IDENTIFIER: org.daymarkcalendar.Daymark.Share
+      INFOPLIST_FILE: Share/Info.plist
+      ASSETCATALOG_COMPILER_APPICON_NAME: ""
+      SKIP_INSTALL: YES
+      APPLICATION_EXTENSION_API_ONLY: YES
+      CODE_SIGN_ENTITLEMENTS: Daymark.entitlements
+      DAYMARK_GROUP: "$(TeamIdentifierPrefix)org.daymarkcalendar.Daymark.shared"
+      CODE_SIGN_IDENTITY: "-"
+      ENABLE_HARDENED_RUNTIME: YES
+
+  ShareMobile:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+        excludes: [Info.plist]
+      - Core/Calendar.swift
+      - Core/QuickAdd.swift
+      - App/Accounts.swift
+    settings:
+      PRODUCT_NAME: DaymarkShare
+      PRODUCT_BUNDLE_IDENTIFIER: org.daymarkcalendar.Daymark.Share
+      INFOPLIST_FILE: Share/Info.plist
+      ASSETCATALOG_COMPILER_APPICON_NAME: ""
+      SKIP_INSTALL: YES
+      APPLICATION_EXTENSION_API_ONLY: YES
+      CODE_SIGN_ENTITLEMENTS: Mobile.entitlements
+      TARGETED_DEVICE_FAMILY: "1,2"

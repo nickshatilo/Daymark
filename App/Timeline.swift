@@ -27,6 +27,7 @@ struct Schedule: View {
                                 .foregroundStyle(date == plan.date ? Color.white : .primary)
                                 .frame(width: 27, height: 27).background(
                                     date == plan.date ? Color.blue : .clear, in: Circle())
+                            if !plan.forecast.isEmpty { ForecastLabel(day: date, iconOnly: !single) }
                         }.frame(maxWidth: .infinity)
                     }.buttonStyle(.plain)
                 }

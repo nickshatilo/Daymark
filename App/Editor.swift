@@ -59,12 +59,32 @@ struct Editor: View {
                 }
                 Group {
                     Section {
+                        if let original = edit.original {
+                            let hidden = plan.library.hiddenItems?.contains(original.id) == true
+                            Button(hidden ? "Unhide Item" : "Hide Item", systemImage: hidden ? "eye" : "eye.slash") {
+                                plan.setHidden(original, hidden: !hidden)
+                                dismiss()
+                            }
+                        }
                         TextField("Title", text: $item.title)
                         TextField("Location", text: $item.location)
                         Picker(item.task ? "List" : "Calendar", selection: $item.calendar) {
                             ForEach(destinations) { source in
                                 Text("\(source.title) · \(source.account)").tag(source.id)
                             }
+                        }
+                        if plan.source(item).local {
+                            Label(
+                                "On this device only. Select an account calendar to sync.",
+                                systemImage: "internaldrive"
+                            )
+                            .font(.caption).foregroundStyle(.secondary)
+                        } else if plan.source(item).synchronized == true {
+                            Label(
+                                "Syncs through " + plan.source(item).account,
+                                systemImage: "arrow.triangle.2.circlepath"
+                            )
+                            .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Section {
@@ -79,9 +99,12 @@ struct Editor: View {
                             }
                         }
                         if !item.undated { timing }
-                        if !item.task && item.end > item.start && !item.allDay {
+                        if !item.task && (new || item.free != nil || !item.remote) {
+                            Toggle("Show as free", isOn: Binding(get: { item.free == true }, set: { item.free = $0 }))
+                        }
+                        if !item.task && item.end > item.start && !item.allDay && item.free != true {
                             let conflicts = plan.visible.filter { other in
-                                !other.task && !other.allDay && other.key != item.key
+                                !other.task && other.free != true && other.declined != true && other.key != item.key
                                     && other.start < item.end && other.end > item.start
                             }
                             if let first = conflicts.first {
@@ -99,6 +122,12 @@ struct Editor: View {
                     }
                 }.disabled(!writable)
                 if let url = item.link { Link("Open link", destination: url) }
+                if let organizer = item.organizer { LabeledContent("Organizer", value: organizer) }
+                if let guests = item.guests, !guests.isEmpty {
+                    DisclosureGroup("Guests (\(guests.count))") {
+                        ForEach(guests.indices, id: \.self) { Text(guests[$0]) }
+                    }
+                }
                 if !writable { Text("This calendar is read-only.").foregroundStyle(.secondary) }
                 if let error { Text(error).foregroundStyle(.red) }
                 if valid && !item.undated {
@@ -108,6 +137,9 @@ struct Editor: View {
                         template.remote = false
                         template.recurring = false
                         template.done = false
+                        template.organizer = nil
+                        template.guests = nil
+                        template.declined = nil
                         if plan.change({ $0.templates.append(template) }) { templateSaved = true }
                     }.disabled(templateSaved)
                 }

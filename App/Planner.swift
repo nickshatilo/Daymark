@@ -27,6 +27,11 @@ struct Edit: Identifiable {
 }
 
 struct Library: Codable {
+    var combine: Bool?
+    var showCompleted: Bool?
+    var showDeclined: Bool?
+    var showHidden: Bool?
+    var hiddenItems: Set<String>?
     var city: WeatherCity?
     var fahrenheit: Bool?
     var items = [Entry]()
@@ -60,12 +65,30 @@ final class Planner {
             let next = try await Forecast.load(city)
             if city == library.city {
                 forecast = next
+                publishWidgets()
                 weatherIssue = nil
             }
         } catch { weatherIssue = error.localizedDescription }
     }
     private var locked = false
     private var generation = 0
+    var lastRead: Date?
+    var widgetIssue: String?
+    @ObservationIgnored var widgetRemote = [Entry]()
+    @ObservationIgnored var lastPublished: WidgetData?
+    var searchRequest = 0
+    var showDate = false
+    var showOpenings = false
+    var showTasks = false
+    var loading = false
+    @ObservationIgnored private var updatePending: Task<Void, Never>?
+    func storeChanged() {
+        updatePending?.cancel()
+        updatePending = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            await self?.reload()
+        }
+    }
     private(set) var library = Library()
     private(set) var snapshot = Snapshot()
     private(set) var index = [Date: [Entry]]()
@@ -77,8 +100,8 @@ final class Planner {
             }
         }
     }
-    var mode: Mode = .month
-    var sidebar = true
+    var mode: Mode = .week
+    var sidebar = false
     var tasksOnly = false
     var query = ""
     var edit: Edit?
@@ -148,10 +171,25 @@ final class Planner {
     func reload(refresh: Bool = false) async {
         generation += 1
         let token = generation
-        let next = demo ? Snapshot() : await accounts.load(range, refresh: refresh)
+        loading = true
+        let requested = range
+        let next =
+            demo
+            ? Snapshot() : await accounts.load(requested, refresh: refresh, completed: library.showCompleted == true)
+        let window = WidgetData.window(now: .now)
+        let widgetItems: [Entry]
+        if demo || (window.start >= requested.start && window.end <= requested.end) {
+            widgetItems = next.entries.filter { $0.intersects(window) }
+        } else {
+            widgetItems = await accounts.load(window, refresh: false).entries
+        }
         guard generation == token else { return }
         snapshot = next
+        widgetRemote = widgetItems
+        lastRead = .now
+        loading = false
         rebuild()
+        publishWidgets()
         await loadWeather(force: refresh)
     }
 
@@ -164,8 +202,18 @@ final class Planner {
         let window = range
         let entries = library.items.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
         var seen = Set<String>()
-        visible = entries.filter { !library.hidden.contains($0.calendar) && !$0.done && seen.insert($0.id).inserted }
-            .sorted { $0.start < $1.start }
+        visible = entries.filter { item in
+            guard !library.hidden.contains(item.calendar), !item.done || library.showCompleted == true,
+                item.declined != true || library.showDeclined == true,
+                library.showHidden == true || library.hiddenItems?.contains(item.id) != true
+            else { return false }
+            let key =
+                library.combine == true && !item.task
+                ? "\(item.start.timeIntervalSince1970)|\(item.end.timeIntervalSince1970)|\(item.title.lowercased())"
+                : item.id
+            return seen.insert(key).inserted
+        }
+        .sorted { $0.start < $1.start }
         var result = [Date: [Entry]]()
         for item in visible where item.intersects(window) {
             var day = c.startOfDay(for: max(window.start, item.start))
@@ -199,7 +247,9 @@ final class Planner {
         let preferred =
             task ? library.taskDefault ?? snapshot.taskDefault : library.eventDefault ?? snapshot.eventDefault
         let writable = sources.filter { $0.task == task && $0.writable && !library.hidden.contains($0.id) }
-        return writable.first { $0.id == preferred }?.id ?? writable.first?.id ?? (task ? "tasks" : "personal")
+        return writable.first { $0.id == preferred }?.id
+            ?? writable.first { $0.synchronized == true }?.id
+            ?? writable.first { !$0.local }?.id ?? writable.first?.id ?? (task ? "tasks" : "personal")
     }
     func create(_ start: Date? = nil, task: Bool = false, template: Entry? = nil) {
         let next = c.add(1, .hour, to: c.start(.hour, .now))
@@ -238,6 +288,7 @@ final class Planner {
             }
             library = next
             rebuild()
+            publishWidgets()
             return true
         } catch {
             problem = error.localizedDescription
@@ -276,7 +327,7 @@ final class Planner {
     func complete(_ item: Entry) {
         Task {
             var copy = item
-            copy.done = true
+            copy.done.toggle()
             do { try await save(copy, replacing: item) } catch { problem = error.localizedDescription }
         }
     }

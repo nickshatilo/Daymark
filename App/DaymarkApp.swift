@@ -20,6 +20,9 @@ struct DaymarkApp: App {
                 }
                 CommandMenu("Navigate") {
                     Button("Today") { plan.today() }.keyboardShortcut("t")
+                    Button("Openings…") { plan.showOpenings = true }
+                    Button("Go to Date…") { plan.showDate = true }.keyboardShortcut("g")
+                    Button("Tasks") { plan.showTasks.toggle() }.keyboardShortcut("t", modifiers: [.command, .shift])
                     Button("Previous") { plan.step(-1) }.keyboardShortcut(.leftArrow)
                     Button("Next") { plan.step(1) }.keyboardShortcut(.rightArrow)
                     Divider()
@@ -50,16 +53,28 @@ struct Root: View {
                 Mobile()
             #endif
         }
-        .task { await plan.reload() }
+        .task {
+            #if os(macOS)
+                plan.updateDock()
+            #endif
+            await plan.reload(refresh: true)
+        }
+        .task(id: phase) { if phase == .active { await plan.syncInForeground() } }
+        .onOpenURL { url in Task { await plan.handle(url) } }
+        .sheet(isPresented: $plan.showOpenings) { Openings(date: max(plan.date, plan.c.startOfDay(for: .now))) }
+        .sheet(isPresented: $plan.showDate) { GoToDate(date: plan.date) }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            #if os(macOS)
+                plan.updateDock()
+            #endif
             if plan.c.isDateInYesterday(plan.date) { plan.today() }
             Task { await plan.reload() }
         }
         .onChange(of: phase) { _, value in
-            if value == .active { Task { await plan.reload() } }
+            if value == .active { plan.storeChanged() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
-            Task { await plan.reload() }
+            plan.storeChanged()
         }
         .sheet(item: $plan.edit) { edit in Editor(edit) }
         .sheet(isPresented: $plan.showCalendars) { Calendars() }
@@ -143,7 +158,20 @@ struct AddButton: View {
                     }.padding(.horizontal, 15).padding(.vertical, 10)
                     CanvasView()
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                if plan.showTasks {
+                    Divider()
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text("Tasks").font(.headline)
+                            Spacer()
+                            Button("Add Task", systemImage: "plus") { plan.create(task: true) }.labelStyle(.iconOnly)
+                            Button("Close", systemImage: "xmark") { plan.showTasks = false }.labelStyle(.iconOnly)
+                        }.padding()
+                        Agenda(tasks: true)
+                    }.frame(width: 255)
+                }
             }.background(.background)
+                .onChange(of: plan.searchRequest) { _, _ in find = true }
                 .background(
                     GeometryReader { proxy in
                         Color.clear.onChange(of: proxy.size.width, initial: true) { _, width in narrow = width < 870 }
@@ -162,13 +190,26 @@ struct AddButton: View {
                     }
                     ToolbarItem(placement: .navigation) { AddButton() }
                     ToolbarItem(placement: .navigation) { Arrows(today: true) }
+                    ToolbarItem(placement: .navigation) {
+                        Button("Show Tasks", systemImage: plan.showTasks ? "checkmark.circle.fill" : "checkmark") {
+                            plan.showTasks.toggle()
+                        }
+                    }
                     ToolbarItem(placement: .principal) {
-                        Picker("View", selection: $plan.mode) {
-                            if plan.mode == .agenda || plan.mode == .tasks { Text(plan.mode.rawValue).tag(plan.mode) }
-                            ForEach([Mode.day, .week, .month, .quarter, .year], id: \.self) { mode in
-                                Text(mode.rawValue).tag(mode)
-                            }
-                        }.pickerStyle(.segmented).labelsHidden()
+                        if narrow {
+                            Picker("View", selection: $plan.mode) {
+                                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                            }.pickerStyle(.menu).labelsHidden()
+                        } else {
+                            Picker("View", selection: $plan.mode) {
+                                if plan.mode == .agenda || plan.mode == .tasks {
+                                    Text(plan.mode.rawValue).tag(plan.mode)
+                                }
+                                ForEach([Mode.day, .week, .month, .quarter, .year], id: \.self) { mode in
+                                    Text(mode.rawValue).tag(mode)
+                                }
+                            }.pickerStyle(.segmented).labelsHidden()
+                        }
                     }
                     ToolbarItem(placement: .primaryAction) {
                         HStack(spacing: 5) {
@@ -194,8 +235,10 @@ struct AddButton: View {
         @Environment(\.dismiss) private var dismiss
         var body: some View {
             VStack(spacing: 0) {
+                TextField("Search", text: Bindable(plan).query).textFieldStyle(.roundedBorder).padding(.horizontal)
+                    .padding(.top, 8)
                 MiniMonth()
-                Agenda()
+                Agenda(searching: !plan.query.isEmpty)
                 HStack {
                     Button("Open Daymark", systemImage: "macwindow") { showMain() }.labelStyle(.iconOnly)
                     Spacer()
@@ -224,6 +267,7 @@ struct AddButton: View {
         @Environment(\.verticalSizeClass) private var verticalSize
         @State private var expanded = true
         @State private var searching = false
+        @FocusState private var searchFocus: Bool
         var body: some View {
             @Bindable var plan = plan
             let compact = size == .compact
@@ -242,6 +286,7 @@ struct AddButton: View {
                 if searching {
                     HStack {
                         TextField("Search events and tasks", text: $plan.query).textFieldStyle(.roundedBorder)
+                            .focused($searchFocus).onAppear { searchFocus = true }
                         Button("Done") {
                             searching = false
                             plan.query = ""
@@ -269,6 +314,10 @@ struct AddButton: View {
                             ForEach(Mode.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
                         }
                         Button("Calendars", systemImage: "slider.horizontal.3") { plan.showCalendars = true }
+                        Button("Go to Date", systemImage: "calendar") { plan.showDate = true }
+                        Button("Refresh All", systemImage: "arrow.clockwise") {
+                            Task { await plan.reload(refresh: true) }
+                        }
                         ForEach(plan.library.templates) { item in Button(item.title) { plan.create(template: item) } }
                     } label: {
                         Image(systemName: "line.3.horizontal").frame(width: 42, height: 44)
@@ -284,6 +333,10 @@ struct AddButton: View {
                     AddButton().frame(width: 44, height: 44)
                 }.font(.title3).tint(.primary).padding(.horizontal, 12).padding(.vertical, 4)
                     .background(.regularMaterial)
+            }
+            .onChange(of: plan.searchRequest) { _, _ in
+                searching = true
+                searchFocus = true
             }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 32).onEnded { value in

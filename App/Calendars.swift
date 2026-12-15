@@ -10,6 +10,9 @@ struct SetPicker: View {
                 Button(name) { plan.applySet(name) }
             }
             Divider()
+            Button("Openings…", systemImage: "calendar.badge.clock") { plan.showOpenings = true }
+            Button("Go to Date…", systemImage: "calendar") { plan.showDate = true }
+            Button("Refresh All", systemImage: "arrow.clockwise") { Task { await plan.reload(refresh: true) } }
             Button("Manage Calendars…", systemImage: "slider.horizontal.3") { plan.showCalendars = true }
         } label: {
             Text(plan.selectionName).lineLimit(1)
@@ -36,6 +39,7 @@ struct Calendars: View {
             Form {
                 if !plan.demo {
                     Section {
+                        ConnectionSummary()
                         accessButton(tasks: false)
                         accessButton(tasks: true)
                         Button("Refresh Accounts", systemImage: "arrow.clockwise") {
@@ -55,6 +59,7 @@ struct Calendars: View {
                         #endif
                     }
                 }
+                ViewSettings()
                 Section("Calendar sets") {
                     Button("Show All") { plan.change { $0.hidden.removeAll() } }
                     ForEach(plan.library.sets.keys.sorted(), id: \.self) { name in
@@ -96,6 +101,10 @@ struct Calendars: View {
                                     Image(systemName: source.task ? "checklist" : "circle.fill").foregroundStyle(
                                         source.color)
                                     Text(source.title)
+                                    if source.synchronized == true {
+                                        Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(.secondary)
+                                            .accessibilityLabel("Account calendar")
+                                    }
                                     if !source.writable { Image(systemName: "lock").foregroundStyle(.secondary) }
                                 }
                             }

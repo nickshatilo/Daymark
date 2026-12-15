@@ -35,11 +35,15 @@ actor Accounts {
         return Source(
             id: calendar.calendarIdentifier, title: calendar.title,
             account: calendar.source?.title ?? "System", rgb: color, task: task,
-            writable: calendar.allowsContentModifications)
+            writable: calendar.allowsContentModifications,
+            synchronized: [EKCalendarType.calDAV, .exchange, .subscription].contains(calendar.type))
     }
 
     private static func read(_ object: EKCalendarItem, start: Date, end: Date, allDay: Bool) -> Entry {
         let reminder = object as? EKReminder
+        let event = object as? EKEvent
+        let people = event?.attendees?.compactMap { $0.name }.sorted()
+        let free = event.flatMap { $0.availability == .notSupported ? nil : $0.availability == .free }
         return Entry(
             key: object.calendarItemIdentifier, calendar: object.calendar.calendarIdentifier,
             title: object.title ?? "(Untitled)", start: start, end: end, allDay: allDay,
@@ -47,7 +51,9 @@ actor Accounts {
             task: reminder != nil, done: reminder?.isCompleted ?? false,
             undated: reminder != nil && reminder?.dueDateComponents == nil,
             alertMinutes: object.alarms?.first.map { Int(-$0.relativeOffset / 60) },
-            zone: object.timeZone?.identifier, remote: true, recurring: object.hasRecurrenceRules)
+            zone: object.timeZone?.identifier, remote: true, recurring: object.hasRecurrenceRules,
+            declined: object.attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined },
+            free: free, organizer: event?.organizer?.name, guests: people)
     }
 
     private static func readReminder(_ task: EKReminder) -> Entry {
@@ -56,24 +62,36 @@ actor Accounts {
         return read(task, start: date, end: date.addingTimeInterval(1800), allDay: parts?.hour == nil)
     }
 
-    func load(_ range: DateInterval, refresh: Bool) async -> Snapshot {
+    func destinations() -> Snapshot {
         var result = Snapshot()
+        if EKEventStore.authorizationStatus(for: .event) == .fullAccess {
+            result.sources += store.calendars(for: .event).map { Self.source($0, task: false) }
+            result.eventDefault = store.defaultCalendarForNewEvents?.calendarIdentifier
+        }
+        if EKEventStore.authorizationStatus(for: .reminder) == .fullAccess {
+            result.sources += store.calendars(for: .reminder).map { Self.source($0, task: true) }
+            result.taskDefault = store.defaultCalendarForNewReminders()?.calendarIdentifier
+        }
+        return result
+    }
+
+    func load(_ range: DateInterval, refresh: Bool, completed: Bool = false) async -> Snapshot {
+        var result = destinations()
         let events = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         let tasks = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
         if refresh && (events || tasks) { store.refreshSourcesIfNecessary() }
         if events {
-            result.sources += store.calendars(for: .event).map { Self.source($0, task: false) }
-            result.eventDefault = store.defaultCalendarForNewEvents?.calendarIdentifier
             let predicate = store.predicateForEvents(withStart: range.start, end: range.end, calendars: nil)
             result.entries = store.events(matching: predicate).filter { $0.status != .canceled }.map {
                 Self.read($0, start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay)
             }
         }
         if tasks {
-            result.sources += store.calendars(for: .reminder).map { Self.source($0, task: true) }
-            result.taskDefault = store.defaultCalendarForNewReminders()?.calendarIdentifier
-            let predicate = store.predicateForIncompleteReminders(
-                withDueDateStarting: nil, ending: nil, calendars: nil)
+            let predicate =
+                completed
+                ? store.predicateForReminders(in: nil)
+                : store.predicateForIncompleteReminders(
+                    withDueDateStarting: nil, ending: nil, calendars: nil)
             let reminders: [Entry] = await withCheckedContinuation { continuation in
                 store.fetchReminders(matching: predicate) { values in
                     continuation.resume(
@@ -152,6 +170,9 @@ actor Accounts {
         } else {
             let event = try original.map(event) ?? EKEvent(eventStore: store)
             update(event)
+            if let free = item.free, original?.free != free {
+                event.availability = free ? .free : .busy
+            }
             event.isAllDay = item.allDay
             event.timeZone = item.zone.flatMap(TimeZone.init(identifier:))
             event.startDate = item.start

@@ -195,8 +195,9 @@ struct AgendaRow: View {
         let source = plan.source(item)
         HStack(alignment: .top, spacing: 8) {
             if item.task {
-                Button("Complete", systemImage: "square") { plan.complete(item) }
-                    .labelStyle(.iconOnly).foregroundStyle(source.color).disabled(!source.writable)
+                Button(item.done ? "Reopen" : "Complete", systemImage: item.done ? "checkmark.square.fill" : "square")
+                { plan.complete(item) }
+                .labelStyle(.iconOnly).foregroundStyle(source.color).disabled(!source.writable)
             } else {
                 Circle().fill(source.color).frame(width: 10, height: 10).padding(.top, 3)
             }
@@ -216,11 +217,13 @@ struct AgendaRow: View {
                             }
                         }.font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                     }
-                    Text(item.title).font(.system(size: 15, weight: .medium))
-                        .padding(.horizontal, item.allDay ? 5 : 0)
-                        .background(
-                            item.allDay ? source.color.opacity(0.55) : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 4))
+                    Text(item.title).font(.system(size: 15, weight: .medium)).strikethrough(
+                        item.done || item.declined == true
+                    )
+                    .padding(.horizontal, item.allDay ? 5 : 0)
+                    .background(
+                        item.allDay ? source.color.opacity(0.55) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 4))
                     if !item.location.isEmpty { Text(item.location).lineLimit(1).foregroundStyle(.secondary) }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
@@ -229,5 +232,9 @@ struct AgendaRow: View {
                     "Open link")
             }
         }.buttonStyle(.plain).padding(.vertical, 6)
+            .contextMenu {
+                let hidden = plan.library.hiddenItems?.contains(item.id) == true
+                Button(hidden ? "Unhide Item" : "Hide Item") { plan.setHidden(item, hidden: !hidden) }
+            }
     }
 }

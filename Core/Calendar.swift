@@ -48,6 +48,7 @@ struct Source: Identifiable, Codable, Hashable {
     var task = false
     var writable = true
     var local = false
+    var synchronized: Bool?
     static let offline = [
         Source(id: "personal", title: "Personal", account: "On this device", rgb: 0x0088e8, local: true),
         Source(id: "work", title: "Work", account: "On this device", rgb: 0x9463dc, local: true),
@@ -74,6 +75,10 @@ struct Entry: Identifiable, Codable, Hashable {
     var zone: String?
     var remote = false
     var recurring = false
+    var declined: Bool?
+    var free: Bool?
+    var organizer: String?
+    var guests: [String]?
     var id: String { "\(key)|\(start.timeIntervalSinceReferenceDate)" }
     var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     var valid: Bool { !trimmedTitle.isEmpty && (task || end > start) }

@@ -39,6 +39,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2B382A86005EA523E9791F7E"
+               BuildableName = "DaymarkSyncTests.xctest"
+               BlueprintName = "DaymarkSyncTests"
+               ReferencedContainer = "container:Daymark.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>
