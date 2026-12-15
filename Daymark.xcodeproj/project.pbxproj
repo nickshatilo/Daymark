@@ -15,6 +15,7 @@
 		117D284FA5F73AB107D44E8F /* WidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6EC5DF12832001D2DBCED7 /* WidgetView.swift */; };
 		15201569217E09DF41045844 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
 		1823F906B36617987DB0ECC5 /* Availability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C87357A3A2C823621F0EFB1 /* Availability.swift */; };
+		1A04437C15C4B87D83525871 /* DaymarkComplications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5523F8C80EC931EB89F42770 /* DaymarkComplications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1CCE80C689747FFB74626E5A /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */; };
 		25BD62FCB364A99F2F01397F /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
 		264C86BC375DF4779EC23376 /* DaymarkWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E682BF05ABDF2FB6D164D229 /* DaymarkWidgets.swift */; };
@@ -24,16 +25,21 @@
 		301D5E5ED87E5E939E50B61E /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
 		310A4273B0E0F43C7918BF82 /* ShareMobile.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1B80FC720229C7FECD534913 /* ShareMobile.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		31620B1ABA23E753BE634961 /* MeetingButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */; };
+		3187A317927CF700887DCE08 /* WatchDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34ABE107B4AD43FD8C6CC5B8 /* WatchDraft.swift */; };
 		342A9744C451F7532443A3E5 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		34714347267A231906775B93 /* TodoistAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = E35DE54EFB60863F73362A25 /* TodoistAccount.swift */; };
 		361BA2B6FD731B88E7C8ACEE /* Mac.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB1D124D409EAD6E4474F3B8 /* Mac.xcassets */; };
+		379A4FDC44CF6BDFCEFB9208 /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
+		3E2D0D157CB6491164780051 /* DaymarkWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FAD165061B41513C6BE17C42 /* DaymarkWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4D8C10C7D0EB364B50374881 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		4D969CA8A6684ACD25293B1A /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
+		4DE88F9A2EA09BC967CFAB87 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		4ECE0962556DB0554C88C5B0 /* KeychainItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C3D2A75F9D31BB7C705F657 /* KeychainItem.swift */; };
 		53971E500208D3A00C58F7F5 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		574E7A49EC4AF001D79EED4B /* Calendars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F5EDB2216509F931AA8C82 /* Calendars.swift */; };
 		587F1C1B03CB90B8D3F3F24C /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
 		5C321B856D86129DF618092B /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720ADE7A24E1873B043A1E16 /* WidgetData.swift */; };
+		5D32EC2AE31DD89FC67B23FE /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E49C70476FC01A6AFC82A2 /* WatchLink.swift */; };
 		5F0D81C8E8D6C8D1AD39F985 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720ADE7A24E1873B043A1E16 /* WidgetData.swift */; };
 		601E68D77CC878AD49002988 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		60DF0380125226EF438DCD61 /* ShareController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA75A0A9EAD64F4B8EB520F4 /* ShareController.swift */; };
@@ -50,14 +56,17 @@
 		7CE99722346258F5B8A03EC3 /* ShareController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA75A0A9EAD64F4B8EB520F4 /* ShareController.swift */; };
 		7E5E1C8F604D5863FEDB70BA /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19998CA3464AD8BCDA96621C /* Sync.swift */; };
 		7F1C5EF0860251ED4CDD20A9 /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = E174BDDA90D6BEAC19DCD217 /* Notifications.swift */; };
+		802C1B45003AFA85DA53471F /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		802C63E9F3EEA710FC6CA643 /* ICalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DD88B1DBCD45F2F29DBB3E /* ICalendar.swift */; };
 		829385324BFAC7BC1D791733 /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6E5AB2979114735AA212E2 /* Editor.swift */; };
 		84223CA019FE4727AE91BBDE /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
+		88EAE3784D1075D4E501AE8B /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1462D7434170A24AAE33669F /* WatchApp.swift */; };
 		89D66454F5F2E90A6E81C0CB /* RepeatOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */; };
 		8B381E495BC7FBADAB9484AC /* ICalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DD88B1DBCD45F2F29DBB3E /* ICalendar.swift */; };
 		8D4391D40A2CA59ECB8ADCDB /* Samples.swift in Sources */ = {isa = PBXBuildFile; fileRef = C436B1C4D182A08532553CE0 /* Samples.swift */; };
 		8E18580F3E7E175A8A93F2DE /* Openings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ED41936513987BB23A128CF /* Openings.swift */; };
 		938EFB87727FB518902D21BC /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
+		94A94AC6418C5D807506E7D0 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E49C70476FC01A6AFC82A2 /* WatchLink.swift */; };
 		97156BB067AD277217734960 /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92FA4E0ABE038A8E940D90B /* Files.swift */; };
 		9A361C8F4F65DDFE74F8448B /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */; };
 		9B0EA441E1F9D0D79E4024E2 /* Agenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = 495F62F5CFC0B84889924320 /* Agenda.swift */; };
@@ -66,10 +75,12 @@
 		A08678B1CCB1DC59D2BBC5EE /* TravelOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA10261015772BC9C87C2C4 /* TravelOptions.swift */; };
 		A2891F5178846BEA1749181C /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		A4E0CAA84AA7396A1DB56AAC /* SystemEventDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A97D664F2A22FC84B5982E /* SystemEventDetails.swift */; };
+		A58BE4664014E8C6C615834A /* Watch.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 426AB239FD2E729B7D8B8A91 /* Watch.xcassets */; };
 		A721E886AD18107B4B68168F /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F5B2A2957D8566B97A5B4 /* Shortcuts.swift */; };
 		AAAA36DB6400E6C6B4291E5A /* Planner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BAE29B7690E43D243638BEE /* Planner.swift */; };
 		ACF097881CA771C31694F62A /* Feed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52F4E13192E46FA6CD414BBA /* Feed.swift */; };
 		AD0D9573C640A5F375851CD9 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
+		AD5C3A2FBA9002FA57E4595B /* Complication.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFB449FD6AF63C18582ABD6D /* Complication.swift */; };
 		B3A5FC1501A76B4A33DB3E58 /* AlertPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE6324BE5E13E50869714E7 /* AlertPlan.swift */; };
 		B40F050FCDE9C775A8BF0419 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8ACBB68EF51E0308CF721 /* Forecast.swift */; };
 		B4A14F5C285669272B8E6289 /* MeetingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */; };
@@ -84,6 +95,7 @@
 		C79C991733B857B163548808 /* RepeatOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09AB8CA233CE7D36A58FCB4 /* RepeatOptions.swift */; };
 		C83DF46DD28AEE333EF280C0 /* QuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24D081669FD9561DD50BA7C /* QuickAdd.swift */; };
 		CB53E35C1F8DABD97091609C /* ItemActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4C74B32E6C24D92295A22E /* ItemActions.swift */; };
+		CCC96565D2B87F6F5FC8EF09 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		D21D462083860D7993240B28 /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = E174BDDA90D6BEAC19DCD217 /* Notifications.swift */; };
 		D36EE8685396FF2205383B8D /* Samples.swift in Sources */ = {isa = PBXBuildFile; fileRef = C436B1C4D182A08532553CE0 /* Samples.swift */; };
 		D5255D5AC13350C61A394D44 /* Timeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B435B78ECF5A94238CA711D7 /* Timeline.swift */; };
@@ -103,6 +115,7 @@
 		F1B3AAB152D7F58532493157 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CFB401842EDD1555F7F060B /* Accounts.swift */; };
 		F2F4C51652E988163DBC9F76 /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19998CA3464AD8BCDA96621C /* Sync.swift */; };
 		F3BCE7D49BDA15AD3687CF15 /* DaymarkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53117264731E5417B42F89F /* DaymarkApp.swift */; };
+		F714A67F008AFB3553CAF4C8 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */; };
 		F8600E4CD884386B62F8B95B /* ShareMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A4BA9F4D2BE6C9F2FA659E0C /* ShareMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F99A3FBFF02146F763C73DF0 /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6E5AB2979114735AA212E2 /* Editor.swift */; };
 		FB188377499A42EB22A70EF7 /* Grids.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4044D069EC73D3BA8EB4CC6 /* Grids.swift */; };
@@ -125,6 +138,13 @@
 			remoteGlobalIDString = 3D49D001FDD1238F3F166C11;
 			remoteInfo = DaymarkMobile;
 		};
+		62294BB05616E99BAEC8C5B8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97B3DB9642C7CA5CB2934675 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DF7776B842AB47F613F3D7C0;
+			remoteInfo = DaymarkWatch;
+		};
 		70B2BA8C9108C0F518921002 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 97B3DB9642C7CA5CB2934675 /* Project object */;
@@ -146,9 +166,38 @@
 			remoteGlobalIDString = B157A087B418C546B7E6C766;
 			remoteInfo = ShareMac;
 		};
+		F8D445AB95F4C3672D6CE459 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97B3DB9642C7CA5CB2934675 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 439A250DDF2E49B8766552F5;
+			remoteInfo = DaymarkComplications;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		171BAEFDEDD27930E40A487E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1A04437C15C4B87D83525871 /* DaymarkComplications.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		27E71F88D8FB7033BF4F4079 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				3E2D0D157CB6491164780051 /* DaymarkWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2841E7CF541ED8DABE49CA40 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -177,20 +226,24 @@
 
 /* Begin PBXFileReference section */
 		053E88CC27F9DCFC02E31F35 /* MeetingActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingActivity.swift; sourceTree = "<group>"; };
+		1462D7434170A24AAE33669F /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
 		17F5EDB2216509F931AA8C82 /* Calendars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calendars.swift; sourceTree = "<group>"; };
 		19998CA3464AD8BCDA96621C /* Sync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sync.swift; sourceTree = "<group>"; };
 		1B80FC720229C7FECD534913 /* ShareMobile.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ShareMobile.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1DF8ACBB68EF51E0308CF721 /* Forecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Forecast.swift; sourceTree = "<group>"; };
 		2E4C5D1FFA233700A68B45E0 /* LiveActivities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivities.swift; sourceTree = "<group>"; };
 		32BE6DDF718AFB634D49E8E6 /* Todoist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Todoist.swift; sourceTree = "<group>"; };
+		34ABE107B4AD43FD8C6CC5B8 /* WatchDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDraft.swift; sourceTree = "<group>"; };
 		3D3ED9A88B5649CC82880B8C /* PrintSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintSchedule.swift; sourceTree = "<group>"; };
 		3DA10261015772BC9C87C2C4 /* TravelOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelOptions.swift; sourceTree = "<group>"; };
 		3ED41936513987BB23A128CF /* Openings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Openings.swift; sourceTree = "<group>"; };
 		41A2D60FD713A5D173CEF1B6 /* MeetingButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingButton.swift; sourceTree = "<group>"; };
+		426AB239FD2E729B7D8B8A91 /* Watch.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Watch.xcassets; sourceTree = "<group>"; };
 		495F62F5CFC0B84889924320 /* Agenda.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Agenda.swift; sourceTree = "<group>"; };
 		4C7B4C4529C0AC4380D1AF2D /* WidgetsMac.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WidgetsMac.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4CFB401842EDD1555F7F060B /* Accounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accounts.swift; sourceTree = "<group>"; };
 		52F4E13192E46FA6CD414BBA /* Feed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feed.swift; sourceTree = "<group>"; };
+		5523F8C80EC931EB89F42770 /* DaymarkComplications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DaymarkComplications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		56B67D82040B996B5609B75D /* DaymarkMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DaymarkMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5CB989F26120F705268737FE /* DaymarkMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DaymarkMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5F4C74B32E6C24D92295A22E /* ItemActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemActions.swift; sourceTree = "<group>"; };
@@ -199,6 +252,7 @@
 		73DD88B1DBCD45F2F29DBB3E /* ICalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICalendar.swift; sourceTree = "<group>"; };
 		7886E291D87B6639651A7F0F /* WidgetsMobile.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WidgetsMobile.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7C87357A3A2C823621F0EFB1 /* Availability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Availability.swift; sourceTree = "<group>"; };
+		93E49C70476FC01A6AFC82A2 /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
 		9BAE29B7690E43D243638BEE /* Planner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Planner.swift; sourceTree = "<group>"; };
 		9C3D2A75F9D31BB7C705F657 /* KeychainItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainItem.swift; sourceTree = "<group>"; };
 		A4BA9F4D2BE6C9F2FA659E0C /* ShareMac.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareMac.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -223,7 +277,9 @@
 		F24D081669FD9561DD50BA7C /* QuickAdd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAdd.swift; sourceTree = "<group>"; };
 		F4044D069EC73D3BA8EB4CC6 /* Grids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Grids.swift; sourceTree = "<group>"; };
 		F6AB697EBCC12A3865A27226 /* Mobile.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Mobile.xcassets; sourceTree = "<group>"; };
+		FAD165061B41513C6BE17C42 /* DaymarkWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DaymarkWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FEF68B5FC1D5A8C2C452CD59 /* Calendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calendar.swift; sourceTree = "<group>"; };
+		FFB449FD6AF63C18582ABD6D /* Complication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Complication.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -262,15 +318,35 @@
 		133D82EA84F9F9505D8B46DE /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				5523F8C80EC931EB89F42770 /* DaymarkComplications.appex */,
 				5CB989F26120F705268737FE /* DaymarkMac.app */,
 				56B67D82040B996B5609B75D /* DaymarkMobile.app */,
 				D36AFC368C5E0EBC43D75FC5 /* DaymarkSyncTests.xctest */,
+				FAD165061B41513C6BE17C42 /* DaymarkWatch.app */,
 				A4BA9F4D2BE6C9F2FA659E0C /* ShareMac.appex */,
 				1B80FC720229C7FECD534913 /* ShareMobile.appex */,
 				4C7B4C4529C0AC4380D1AF2D /* WidgetsMac.appex */,
 				7886E291D87B6639651A7F0F /* WidgetsMobile.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		17E2EFB8CC3A28189AA56E56 /* WatchWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				FFB449FD6AF63C18582ABD6D /* Complication.swift */,
+			);
+			path = WatchWidgets;
+			sourceTree = "<group>";
+		};
+		2F40941C62CE44354A2FE25E /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				426AB239FD2E729B7D8B8A91 /* Watch.xcassets */,
+				1462D7434170A24AAE33669F /* WatchApp.swift */,
+				34ABE107B4AD43FD8C6CC5B8 /* WatchDraft.swift */,
+			);
+			path = Watch;
 			sourceTree = "<group>";
 		};
 		59EC50FDD359E13B7C4218A2 /* Shared */ = {
@@ -280,6 +356,14 @@
 				720ADE7A24E1873B043A1E16 /* WidgetData.swift */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		5AE010CA033D98B746F50325 /* Companion */ = {
+			isa = PBXGroup;
+			children = (
+				93E49C70476FC01A6AFC82A2 /* WatchLink.swift */,
+			);
+			path = Companion;
 			sourceTree = "<group>";
 		};
 		7D3C62F519889285504F19AD /* Core */ = {
@@ -302,10 +386,13 @@
 				DB1D124D409EAD6E4474F3B8 /* Mac.xcassets */,
 				F6AB697EBCC12A3865A27226 /* Mobile.xcassets */,
 				08B7D9CD66BCCC58C962320F /* App */,
+				5AE010CA033D98B746F50325 /* Companion */,
 				7D3C62F519889285504F19AD /* Core */,
 				FEB7BF8D11BF0E925821CB56 /* Integration */,
 				EC699C24FFD60EA3E3D865CA /* Share */,
 				59EC50FDD359E13B7C4218A2 /* Shared */,
+				2F40941C62CE44354A2FE25E /* Watch */,
+				17E2EFB8CC3A28189AA56E56 /* WatchWidgets */,
 				C50F0ADBC3521790713B7F2E /* Widgets */,
 				133D82EA84F9F9505D8B46DE /* Products */,
 			);
@@ -365,10 +452,12 @@
 				46721B8F732F50C5005489BE /* Sources */,
 				C08E787C6014E705AA93C238 /* Resources */,
 				2841E7CF541ED8DABE49CA40 /* Embed Foundation Extensions */,
+				27E71F88D8FB7033BF4F4079 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				FEE177362805F1DC6DD5D007 /* PBXTargetDependency */,
 				462BEECD893AF86DCB0B685E /* PBXTargetDependency */,
 				ADAB03246C75403286151DDF /* PBXTargetDependency */,
 			);
@@ -378,6 +467,23 @@
 			productName = DaymarkMobile;
 			productReference = 56B67D82040B996B5609B75D /* DaymarkMobile.app */;
 			productType = "com.apple.product-type.application";
+		};
+		439A250DDF2E49B8766552F5 /* DaymarkComplications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3D3785F356F00DC0EA724EF4 /* Build configuration list for PBXNativeTarget "DaymarkComplications" */;
+			buildPhases = (
+				71C7FD7089519D550FEAA0D1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DaymarkComplications;
+			packageProductDependencies = (
+			);
+			productName = DaymarkComplications;
+			productReference = 5523F8C80EC931EB89F42770 /* DaymarkComplications.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		471ADEE4A97A04E4276690B7 /* ShareMobile */ = {
 			isa = PBXNativeTarget;
@@ -468,6 +574,26 @@
 			productReference = 7886E291D87B6639651A7F0F /* WidgetsMobile.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		DF7776B842AB47F613F3D7C0 /* DaymarkWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EAB296824E97C9F3119F2713 /* Build configuration list for PBXNativeTarget "DaymarkWatch" */;
+			buildPhases = (
+				2FB13D3F5C5793A486FE662F /* Sources */,
+				9D577DE391453C355D53936B /* Resources */,
+				171BAEFDEDD27930E40A487E /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2FD57BA0FB70A8F71870C4D5 /* PBXTargetDependency */,
+			);
+			name = DaymarkWatch;
+			packageProductDependencies = (
+			);
+			productName = DaymarkWatch;
+			productReference = FAD165061B41513C6BE17C42 /* DaymarkWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -491,9 +617,11 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				439A250DDF2E49B8766552F5 /* DaymarkComplications */,
 				B7C761D4A03FADF165AFC68F /* DaymarkMac */,
 				3D49D001FDD1238F3F166C11 /* DaymarkMobile */,
 				2B382A86005EA523E9791F7E /* DaymarkSyncTests */,
+				DF7776B842AB47F613F3D7C0 /* DaymarkWatch */,
 				B157A087B418C546B7E6C766 /* ShareMac */,
 				471ADEE4A97A04E4276690B7 /* ShareMobile */,
 				56117D3F1D0AAD1B1D74CE47 /* WidgetsMac */,
@@ -511,6 +639,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9D577DE391453C355D53936B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A58BE4664014E8C6C615834A /* Watch.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C08E787C6014E705AA93C238 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -522,6 +658,19 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		2FB13D3F5C5793A486FE662F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4DE88F9A2EA09BC967CFAB87 /* Accounts.swift in Sources */,
+				F714A67F008AFB3553CAF4C8 /* Calendar.swift in Sources */,
+				379A4FDC44CF6BDFCEFB9208 /* QuickAdd.swift in Sources */,
+				88EAE3784D1075D4E501AE8B /* WatchApp.swift in Sources */,
+				3187A317927CF700887DCE08 /* WatchDraft.swift in Sources */,
+				5D32EC2AE31DD89FC67B23FE /* WatchLink.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3C27D29B5B1318456E7E93ED /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -583,6 +732,7 @@
 				9D5EDF1B42BBF6E47BE32615 /* Todoist.swift in Sources */,
 				0E7D0ABA1F793987A3353A3B /* TodoistAccount.swift in Sources */,
 				A08678B1CCB1DC59D2BBC5EE /* TravelOptions.swift in Sources */,
+				94A94AC6418C5D807506E7D0 /* WatchLink.swift in Sources */,
 				ECACC6DA89BBDDB33EFD88D2 /* WidgetData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -652,6 +802,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		71C7FD7089519D550FEAA0D1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CCC96565D2B87F6F5FC8EF09 /* Accounts.swift in Sources */,
+				802C1B45003AFA85DA53471F /* Calendar.swift in Sources */,
+				AD5C3A2FBA9002FA57E4595B /* Complication.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C3FC61F06ED2AA5D69132B39 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -669,6 +829,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		2FD57BA0FB70A8F71870C4D5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 439A250DDF2E49B8766552F5 /* DaymarkComplications */;
+			targetProxy = F8D445AB95F4C3672D6CE459 /* PBXContainerItemProxy */;
+		};
 		462BEECD893AF86DCB0B685E /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 471ADEE4A97A04E4276690B7 /* ShareMobile */;
@@ -694,9 +859,32 @@
 			target = C05ED1EF50AD0716AB8F1B16 /* WidgetsMobile */;
 			targetProxy = 09DE0ABFA1D2B81B889CBC8E /* PBXContainerItemProxy */;
 		};
+		FEE177362805F1DC6DD5D007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DF7776B842AB47F613F3D7C0 /* DaymarkWatch */;
+			targetProxy = 62294BB05616E99BAEC8C5B8 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		122E2977F8F9F7E8FEBF35C8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Daymark;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Daymark shows events in your watch schedule.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Daymark shows tasks in your watch schedule.";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.daymarkcalendar.Daymark;
+				PRODUCT_BUNDLE_IDENTIFIER = org.daymarkcalendar.Daymark.watchkitapp;
+				PRODUCT_NAME = DaymarkWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
 		1BED577E2F804EEC375BBFDB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -777,6 +965,24 @@
 			};
 			name = Release;
 		};
+		6375CBA9F1AE83D9CFCD2C8A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Daymark;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Daymark shows events in your watch schedule.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Daymark shows tasks in your watch schedule.";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.daymarkcalendar.Daymark;
+				PRODUCT_BUNDLE_IDENTIFIER = org.daymarkcalendar.Daymark.watchkitapp;
+				PRODUCT_NAME = DaymarkWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
 		6DBE896F9881EC537578FEDB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -816,6 +1022,7 @@
 					"@executable_path/Frameworks",
 				);
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DAYMARK_PHONE";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -920,6 +1127,27 @@
 			};
 			name = Debug;
 		};
+		D2EC11308C4CE711789E46DC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				INFOPLIST_FILE = Widgets/Info.plist;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Daymark shows upcoming events on your watch face.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Daymark shows upcoming tasks on your watch face.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.daymarkcalendar.Daymark.watchkitapp.Complications;
+				PRODUCT_NAME = DaymarkComplications;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
 		D46576CCE436B3380A2EA0AF /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -936,6 +1164,7 @@
 					"@executable_path/Frameworks",
 				);
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DAYMARK_PHONE";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -962,6 +1191,27 @@
 				SKIP_INSTALL = YES;
 			};
 			name = Release;
+		};
+		EE9592C49D9F34F5ABF41E42 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				INFOPLIST_FILE = Widgets/Info.plist;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Daymark shows upcoming events on your watch face.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Daymark shows upcoming tasks on your watch face.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.daymarkcalendar.Daymark.watchkitapp.Complications;
+				PRODUCT_NAME = DaymarkComplications;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
 		};
 		F12AD228017FED364F5CD879 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -1047,6 +1297,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -1121,6 +1372,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;
 		};
@@ -1141,6 +1393,15 @@
 			buildConfigurations = (
 				9A80F1A81861C3D496EADBFF /* Debug */,
 				7A70791445767A6BA0E49DEF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		3D3785F356F00DC0EA724EF4 /* Build configuration list for PBXNativeTarget "DaymarkComplications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE9592C49D9F34F5ABF41E42 /* Debug */,
+				D2EC11308C4CE711789E46DC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -1195,6 +1456,15 @@
 			buildConfigurations = (
 				6DBE896F9881EC537578FEDB /* Debug */,
 				D89548137D7DBE4B7F7140F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EAB296824E97C9F3119F2713 /* Build configuration list for PBXNativeTarget "DaymarkWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				122E2977F8F9F7E8FEBF35C8 /* Debug */,
+				6375CBA9F1AE83D9CFCD2C8A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -32,6 +32,7 @@ struct Library: Codable {
     var feeds: [CalendarFeed]?
     var onDeviceEntries: [Entry] { items + (feeds ?? []).flatMap(\.entries) }
     var todoist: Bool?
+    var watchWrites: Bool?
     var liveLead: Int?
     var hideLiveTitle: Bool?
     var muted: Set<String>?

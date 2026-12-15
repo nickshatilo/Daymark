@@ -183,6 +183,7 @@ struct Editor: View {
                         template.done = false
                         template.organizer = nil
                         template.guests = nil
+                        template.reminderExternalID = nil
                         template.declined = nil
                         if plan.change({ $0.templates.append(template) }) { templateSaved = true }
                     }.disabled(templateSaved)

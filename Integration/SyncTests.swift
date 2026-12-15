@@ -165,6 +165,36 @@
             #expect(events().map(\.start) == expected.prefix(4).map(\.start))
         }
 
+        @Test func watchReminders() async throws {
+            let store = EKEventStore()
+            let defaultList = try #require(store.defaultCalendarForNewReminders())
+            try #require(defaultList.source.sourceType == .local)
+            let accounts = Accounts()
+            let title = UUID().uuidString
+            let draft = Entry(title: title, start: start, end: start.addingTimeInterval(1800), task: true)
+            let payload = try JSONEncoder().encode(WatchRequest.create(draft))
+            try await accounts.applyWatchRequest(JSONDecoder().decode(WatchRequest.self, from: payload))
+            let window = DateInterval(start: start, duration: 3600)
+            let loaded = await accounts.load(window, refresh: false)
+            let task = try #require(loaded.entries.first { $0.task && $0.title == title })
+            defer {
+                if let original = store.calendarItem(withIdentifier: task.key) as? EKReminder {
+                    try? store.remove(original, commit: true)
+                }
+            }
+            let external = try #require(task.reminderExternalID)
+            let list = defaultList.title
+            do {
+                try await accounts.applyWatchRequest(
+                    .complete(identifier: external, list: list, title: "stale", start: start))
+                Issue.record("A stale watch edit was accepted")
+            } catch CalendarFailure.changed {}
+            try await accounts.applyWatchRequest(
+                .complete(identifier: external, list: list, title: title, start: start))
+            let refreshed = await accounts.load(window, refresh: false, completed: true)
+            #expect(refreshed.entries.contains { $0.key == task.key && $0.done })
+        }
+
         @Test func remindersRoundTrip() async throws {
             let peer = EKEventStore()
             let local = try #require(peer.calendars(for: .reminder).first { $0.source.sourceType == .local })

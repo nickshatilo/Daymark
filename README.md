@@ -1,6 +1,6 @@
 # Daymark
 
-A free, MIT-licensed calendar and task planner for macOS 14+, iPhone and iPad on iOS 17+. Written in Swift and SwiftUI, with no third-party packages, sign-up or subscription.
+A free, MIT-licensed calendar and task planner for macOS 14+, iPhone and iPad on iOS 17+, and Apple Watch on watchOS 10+. Written in Swift and SwiftUI, with no third-party packages, sign-up or subscription.
 
 <img src="Docs/Agenda.png" alt="Compact month and agenda" width="31%"> <img src="Docs/Week.png" alt="Five-day time grid" width="31%"> <img src="Docs/Month.png" alt="Month view" width="31%">
 
@@ -8,7 +8,7 @@ These screenshots use fictional events on the iPhone Duo simulator. See [Design 
 
 ## Start here
 
-Open [Daymark.xcodeproj](Daymark.xcodeproj) in Xcode. Use **DaymarkMac** with My Mac, or **DaymarkMobile** with an iPhone or iPad simulator. Press ⌘R. For a physical iOS device, choose a signing team, assign distinct bundle IDs to the app and both embedded extensions, and register the same App Group for all three. Keep the extension IDs under the app ID, then set DAYMARK_GROUP to the registered group identifier. For shared widget data on Mac, sign all three Mac targets with the same Apple Development identity and set DAYMARK_GROUP to the team ID followed by .org.daymarkcalendar.Daymark.shared. The default ad hoc build is suitable for local development. It cannot guarantee shared group access. Distribution requires separate signing and notarization.
+Open [Daymark.xcodeproj](Daymark.xcodeproj) in Xcode. Use **DaymarkMac** with My Mac, or **DaymarkMobile** with an iPhone or iPad simulator. Press ⌘R. For a physical iOS device, choose a signing team, assign distinct bundle IDs to the app and both embedded extensions, and register the same App Group for all three. Keep the extension IDs under the app ID, then set DAYMARK_GROUP to the registered group identifier. Also select a signing team for DaymarkWatch and DaymarkComplications. Give them nested bundle IDs and match the watch target’s WKCompanionAppBundleIdentifier to your iOS app ID. For shared widget data on Mac, sign all three Mac targets with the same Apple Development identity and set DAYMARK_GROUP to the team ID followed by .org.daymarkcalendar.Daymark.shared. The default ad hoc build is suitable for local development. It cannot guarantee shared group access. Distribution requires separate signing and notarization.
 
 Choose **All Calendars → Manage Calendars** to connect Calendars or Reminders. You can also use only the local Personal, Work, Family and Tasks lists. Use the switches to pick visible calendars and save them as a named set. Choose a default calendar and task list at the bottom of the form. Automatic first uses the writable system default when visible. It then prefers a visible writable account calendar, another system calendar, or finally local storage. Check the destination in the editor before saving.
 
@@ -63,6 +63,12 @@ On supported iPhones, open a saved timed event and choose **Start Live Activity*
 
 Choose **Add to Daymark** from a system share sheet to turn text or a web URL into a draft. The share extension saves to a writable system calendar or reminder list after confirmation. The Dock icon shows the current date while the Mac app is running.
 
+## Apple Watch
+
+The iOS build embeds DaymarkWatch and the watch complication extension. Open Daymark on the watch, grant Calendar or Reminders access and use the ellipsis to switch between Up Next, a seven-day schedule and Tasks. Add the date or next timed item to a supported watch face with circular, inline or rectangular complications. The watch reads EventKit independently. It uses the calendars available on the watch, without phone-only filters, Todoist, app-local calendars or direct subscriptions.
+
+To enable creation and completion, turn on **Allow Watch edits** in Manage Calendars on the paired iPhone. Use + on the watch, dictate or type a quick entry, then review and tap Add. The phone must be reachable and have permission to write to the system default calendar or reminder list. Completion requires an unambiguous matching reminder on the phone. Sync back to the watch depends on Apple’s calendar and reminder services.
+
 ## Using Daymark
 
 - On Mac the app starts in Week view. Use the toolbar or the Navigate menu. ⌘G jumps to a date and ⇧⌘T toggles the task pane. The menu bar calendar opens a compact month and agenda. Use ⌘N for an event, ⌘K for a task, ⌘T for today, ⌘F to search and ⌘, to manage calendars. ⌘1 through ⌘7 select Agenda, Day, Week, Month, Quarter, Year and Tasks in order.
@@ -86,7 +92,7 @@ Local entries, sets, defaults, templates and optional weather preferences live i
 
 Calendar file import handles UTF-8 .ics files up to 5 MB with basic VEVENT dates, titles, locations, notes, URLs and simple daily, weekly, monthly or yearly recurrence. It imports copies into Personal. Reimporting creates duplicates. Review the skipped count. Supported repeat rules can include INTERVAL, COUNT or UNTIL, and BYDAY for weekly series. Exceptions, duration-only events, unknown time zones and more complex rules are skipped. Local monthly repeats clamp to the last day of a short month. Export includes locally created and imported events, including hidden ones. Subscriptions are excluded. It omits tasks, account calendars, attendees, attachments and alarms.
 
-Daymark supports simple English quick entry. Local series edits affect the whole series. Use the provider calendar to change existing account recurrence rules or manage invitation features that the system editor does not expose. Local tasks do not repeat. System calendar and reminder alerts depend on the provider and OS notification settings. Direct provider sign-in, account-independent settings sync, external task services beyond Todoist, a custom invitation editor, native conference creation, scheduling polls, public booking pages, live traffic departure updates, Quick Look and watch apps are outside this release.
+Daymark supports simple English quick entry. Local series edits affect the whole series. Use the provider calendar to change existing account recurrence rules or manage invitation features that the system editor does not expose. Local tasks do not repeat. System calendar and reminder alerts depend on the provider and OS notification settings. Direct provider sign-in, account-independent settings sync, external task services beyond Todoist, a custom invitation editor, native conference creation, scheduling polls, public booking pages, live traffic departure updates and Quick Look are outside this release.
 
 ## Development
 
@@ -98,7 +104,7 @@ xcodebuild -project Daymark.xcodeproj -scheme DaymarkMac -destination 'platform=
 xcodebuild -project Daymark.xcodeproj -scheme DaymarkMobile -destination 'generic/platform=iOS Simulator' build
 ```
 
-The DaymarkMobile test scheme includes simulator integration tests. Launch Daymark on an iOS simulator with Calendar and Reminders access and local stores before running Product → Test. Tests use simulator-local entries and a separate event calendar. They verify Focus restoration, two-store edits, stale draft rejection, series splitting and deletion, reminder completion, Keychain storage, the shared file, Live Activity creation and dismissal, paginated PDF output and SwiftUI rendering for the supported widget families. They do not verify a provider server or OS gallery placement.
+The DaymarkMobile test scheme includes simulator integration tests. Launch Daymark on an iOS simulator with Calendar and Reminders access and local stores before running Product → Test. Tests use simulator-local entries and a separate event calendar. They verify Focus restoration, two-store edits, stale draft rejection, series splitting and deletion, reminder completion, Keychain storage, watch message handling on iPhone, the shared file, Live Activity creation and dismissal, paginated PDF output and SwiftUI rendering for the supported widget families. They do not verify a provider server or OS gallery placement.
 
 Add the launch argument `--demo` in Xcode to start with temporary sample data. This mode skips system calendar access and does not persist edits. Quit and remove the argument to resume normal use. To regenerate the original icon assets, run `swift Tools/Icon.swift` from the repository root.
 

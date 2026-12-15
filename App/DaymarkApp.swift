@@ -6,7 +6,12 @@ struct DaymarkApp: App {
     @State private var plan = Planner.shared
 
     init() {
-        if !CommandLine.arguments.contains("--demo") { AlertActions.prepare() }
+        if !CommandLine.arguments.contains("--demo") {
+            AlertActions.prepare()
+            #if os(iOS)
+                WatchLink.shared.start()
+            #endif
+        }
     }
 
     var body: some Scene {

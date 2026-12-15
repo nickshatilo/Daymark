@@ -67,7 +67,20 @@ struct Calendars: View {
                 }
                 ViewSettings()
                 #if os(iOS)
-                    if !plan.demo { LiveSettings() }
+                    if !plan.demo {
+                        LiveSettings()
+                        Section {
+                            Toggle(
+                                "Allow Watch edits",
+                                isOn: Binding(
+                                    get: { plan.library.watchWrites == true },
+                                    set: { enabled in plan.change { $0.watchWrites = enabled } }))
+                        } footer: {
+                            Text(
+                                "Your paired Apple Watch can complete matching reminders and add items to your iPhone’s default system calendar and list."
+                            )
+                        }
+                    }
                 #endif
                 Section {
                     ForEach(plan.sources.filter(\.local)) { source in

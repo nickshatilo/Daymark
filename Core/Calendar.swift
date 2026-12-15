@@ -85,6 +85,7 @@ struct Entry: Identifiable, Codable, Hashable {
     var free: Bool?
     var organizer: String?
     var guests: [String]?
+    var reminderExternalID: String?
     var id: String { "\(key)|\(start.timeIntervalSinceReferenceDate)" }
     var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     var valid: Bool { !trimmedTitle.isEmpty && (task || end > start) }
@@ -256,6 +257,7 @@ extension Entry {
         copy.done = false
         copy.organizer = nil
         copy.guests = nil
+        copy.reminderExternalID = nil
         copy.declined = nil
         copy.frequency = .none
         copy.extraWeekdays = nil

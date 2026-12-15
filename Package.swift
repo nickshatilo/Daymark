@@ -7,7 +7,8 @@ let package = Package(
         .target(
             name: "DaymarkCore", path: ".",
             exclude: [
-                "App", "Widgets", "Share", "Integration", "Tests", "Tools", "Docs", "Daymark.xcodeproj",
+                "App", "Watch", "Companion", "WatchWidgets", "Widgets", "Share", "Integration", "Tests", "Tools",
+                "Docs", "Daymark.xcodeproj",
                 "Mac.xcassets", "Mobile.xcassets", "README.md", "LICENSE", "Daymark.entitlements",
                 "Mobile.entitlements", "Info.plist", "project.yml",
             ], sources: ["Core", "Shared"]),
