@@ -9,6 +9,7 @@ struct Editor: View {
         @State private var occurrence: SystemOccurrence?
     #endif
     @State private var sentence = ""
+    @State private var manualDestination: String?
     @State private var confirmSave = false
     @State private var confirmDelete = false
     @State private var error: String?
@@ -46,10 +47,15 @@ struct Editor: View {
                             .onChange(of: sentence) { _, value in
                                 var seed = edit.item
                                 seed.task = item.task
-                                var parsed = QuickAdd.parse(value, seed: seed)
-                                parsed.calendar =
-                                    parsed.task == item.task ? item.calendar : plan.destination(task: parsed.task)
-                                item = parsed
+                                seed.calendar =
+                                    manualDestination.flatMap { id in
+                                        plan.sources.first { $0.id == id && $0.task == seed.task }?.id
+                                    }
+                                    ?? (edit.item.task == seed.task
+                                        ? edit.item.calendar : plan.destination(task: seed.task))
+                                item = QuickAdd.draft(
+                                    value, seed: seed, sources: plan.sources,
+                                    defaultTask: plan.destination(task: true))
                             }
                     } header: {
                         Text("Quick entry")
@@ -95,9 +101,32 @@ struct Editor: View {
                     Section {
                         TextField("Title", text: $item.title)
                         if !item.isTodoist || !item.location.isEmpty { TextField("Location", text: $item.location) }
-                        Picker(item.task ? "List" : "Calendar", selection: $item.calendar) {
+                        Picker(
+                            item.task ? "List" : "Calendar",
+                            selection: Binding(
+                                get: { item.calendar },
+                                set: {
+                                    manualDestination = $0
+                                    item.calendar = $0
+                                })
+                        ) {
                             ForEach(destinations) { source in
                                 Text("\(source.title) · \(source.account)").tag(source.id)
+                            }
+                        }
+                        if item.task && !item.isTodoist {
+                            Picker(
+                                "Priority",
+                                selection: Binding(
+                                    get: {
+                                        let number = item.priority ?? 0
+                                        return number == 0 ? 0 : number < 5 ? 1 : number == 5 ? 5 : 9
+                                    }, set: { item.priority = $0 })
+                            ) {
+                                Text("None").tag(0)
+                                Text("Low").tag(9)
+                                Text("Medium").tag(5)
+                                Text("High").tag(1)
                             }
                         }
                         if plan.source(item).local {
@@ -314,7 +343,13 @@ struct Editor: View {
         guard !saving else { return }
         saving = true
         var value = delete ? (edit.original ?? edit.item) : item
+        if !value.task { value.priority = nil }
         if value.isTodoist && !delete {
+            if (value.priority ?? 0) != 0 {
+                error = "Choose a reminder list or remove the quick-entry priority for Todoist."
+                saving = false
+                return
+            }
             if !value.location.isEmpty || !value.url.isEmpty || value.frequency != .none || value.alertMinutes != nil
             {
                 error = "Todoist supports title, notes and due date here. Remove other fields or choose another list."

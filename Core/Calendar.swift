@@ -86,6 +86,11 @@ struct Entry: Identifiable, Codable, Hashable {
     var organizer: String?
     var guests: [String]?
     var reminderExternalID: String?
+    var priority: Int?
+    var priorityMarks: String {
+        guard task, let priority, priority > 0 else { return "" }
+        return priority < 5 ? "!!! " : priority == 5 ? "!! " : "! "
+    }
     var id: String { "\(key)|\(start.timeIntervalSinceReferenceDate)" }
     var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     var valid: Bool { !trimmedTitle.isEmpty && (task || end > start) }

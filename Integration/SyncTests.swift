@@ -203,12 +203,13 @@
             let title = UUID().uuidString
             let task = Entry(
                 calendar: local.calendarIdentifier, title: title, start: start, end: start.addingTimeInterval(1800),
-                task: true)
+                task: true, priority: 1)
             try await planner.save(task, replacing: nil)
             let stored = try #require(planner.visible.first { $0.title == title })
             let external = try #require(peer.calendarItem(withIdentifier: stored.key) as? EKReminder)
             defer { try? peer.remove(external, commit: true) }
             #expect(external.title == title)
+            #expect(external.priority == 1 && stored.priority == 1)
             #expect(WidgetData.read().items.contains { $0.title == title && $0.task })
             external.isCompleted = true
             try peer.save(external, commit: true)

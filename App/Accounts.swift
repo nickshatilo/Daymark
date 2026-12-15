@@ -54,7 +54,7 @@ actor Accounts {
             zone: object.timeZone?.identifier, remote: true, recurring: object.hasRecurrenceRules,
             declined: object.attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined },
             free: free, organizer: event?.organizer?.name, guests: people,
-            reminderExternalID: reminder?.calendarItemExternalIdentifier)
+            reminderExternalID: reminder?.calendarItemExternalIdentifier, priority: reminder?.priority)
     }
 
     private static func readReminder(_ task: EKReminder) -> Entry {
@@ -217,6 +217,7 @@ actor Accounts {
                         item.undated ? nil : Calendar.planner.dateComponents(fields, from: item.start)
                     if item.frequency != .none { task.startDateComponents = task.dueDateComponents }
                 }
+                if original?.priority != item.priority { task.priority = item.priority ?? 0 }
                 task.isCompleted = item.done
                 try store.save(task, commit: true)
                 committed = true

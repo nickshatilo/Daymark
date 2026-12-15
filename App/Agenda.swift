@@ -218,7 +218,7 @@ struct AgendaRow: View {
                             }
                         }.font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                     }
-                    Text(item.title).font(.system(size: 15, weight: .medium)).strikethrough(
+                    Text(item.priorityMarks + item.title).font(.system(size: 15, weight: .medium)).strikethrough(
                         item.done || item.declined == true
                     )
                     .padding(.horizontal, item.allDay ? 5 : 0)

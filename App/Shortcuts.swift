@@ -96,9 +96,8 @@ struct DraftFromText: AppIntent {
         plan.today()
         plan.create()
         if let seed = plan.edit?.item {
-            var item = QuickAdd.parse(text, seed: seed)
-            item.calendar = plan.destination(task: item.task)
-            plan.edit?.item = item
+            plan.edit?.item = QuickAdd.draft(
+                text, seed: seed, sources: plan.sources, defaultTask: plan.destination(task: true))
         }
         return .result()
     }

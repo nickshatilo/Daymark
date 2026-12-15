@@ -146,3 +146,52 @@ struct CalendarTests {
         #expect(Calendar.planner.add(1, to: item.start) == item.end)
     }
 }
+
+extension CalendarTests {
+    @Test func quotedTitlesAndPlaces() {
+        let literal = parse(#""Prepare for Wacky Wednesday" on Tuesday at 9pm"#)
+        #expect(literal.title == "Prepare for Wacky Wednesday")
+        #expect(literal.start == date(2026, 12, 15, 21))
+        let event = parse("Haircut tomorrow at Quick Cuts 10am alert 30 minutes")
+        #expect(event.title == "Haircut")
+        #expect(event.location == "Quick Cuts")
+        #expect(event.alertMinutes == 30)
+        #expect(event.start == date(2026, 12, 15, 10))
+        let other = parse("Grocery shopping at Wegmans Thursday at 5pm")
+        #expect(other.location == "Wegmans" && other.title == "Grocery shopping")
+    }
+    @Test func calendarSelection() {
+        let draft = QuickAdd.draft(
+            "Interview at 2pm on Tuesday /w", seed: seed, sources: Source.offline, defaultTask: "tasks")
+        #expect(draft.calendar == "work" && draft.title == "Interview")
+        var extra = Source.offline[1]
+        extra.id = "second"
+        extra.title = "Work projects"
+        let ambiguous = QuickAdd.draft(
+            "Discuss /w", seed: seed, sources: Source.offline + [extra], defaultTask: "tasks")
+        #expect(ambiguous.calendar == seed.calendar && ambiguous.title == "Discuss /w")
+        let matched = QuickAdd.draft(
+            "Discuss /Work", seed: seed, sources: Source.offline + [extra], defaultTask: "tasks")
+        #expect(matched.calendar == "work")
+    }
+    @Test func taskPriorities() {
+        let task = parse("√ Finish project by Thursday!!!")
+        #expect(task.task && task.priority == 1 && task.title == "Finish project")
+        #expect(task.start == date(2026, 12, 17, 12))
+        let other = parse("reminder Final project due August 15!!")
+        #expect(other.task && other.priority == 5 && other.title == "Final project")
+        #expect(other.start == date(2027, 8, 15, 12))
+    }
+    @Test func weekdaySetsAndDateSpans() {
+        let trip = parse("Family vacation from August 9-18")
+        #expect(trip.title == "Family vacation" && trip.allDay)
+        #expect(trip.start == date(2027, 8, 9) && trip.end == date(2027, 8, 19))
+        let classTime = parse("Piano lessons Tuesdays and Thursdays at 5-6pm until 1/5")
+        #expect(classTime.title == "Piano lessons")
+        #expect(classTime.frequency == .weekly && classTime.extraWeekdays == [5])
+        #expect(classTime.start == date(2026, 12, 15, 17))
+        #expect(classTime.occurrences(in: DateInterval(start: now, end: date(2027, 2, 1)), using: c).count == 7)
+        let yearly = parse("Birthday every year on 5/16")
+        #expect(yearly.title == "Birthday" && yearly.start == date(2027, 5, 16, 12))
+    }
+}
