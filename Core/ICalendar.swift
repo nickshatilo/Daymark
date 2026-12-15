@@ -8,12 +8,9 @@ enum ICalendar {
         var skipped = 0
     }
 
-    private static func stamp(_ value: Date, allDay: Bool, zone: TimeZone?) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = zone ?? .gmt
-        f.dateFormat = allDay ? "yyyyMMdd" : zone == nil ? "yyyyMMdd'T'HHmmss'Z'" : "yyyyMMdd'T'HHmmss"
-        return f.string(from: value)
+    private static func stamp(_ value: Date, allDay: Bool, zone: TimeZone?, formats: BatchDateFormatters) -> String {
+        let format = allDay ? "yyyyMMdd" : zone == nil ? "yyyyMMdd'T'HHmmss'Z'" : "yyyyMMdd'T'HHmmss"
+        return formats.formatter(format, zone: zone ?? .gmt).string(from: value)
     }
 
     private static func escape(_ value: String) -> String {
@@ -55,7 +52,7 @@ enum ICalendar {
 
     private static let dayCodes = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"]
 
-    private static func rule(for item: Entry, zone: TimeZone?) -> String {
+    private static func rule(for item: Entry, zone: TimeZone?, formats: BatchDateFormatters) -> String {
         var c = Calendar.planner
         c.timeZone = zone ?? .gmt
         var parts = ["FREQ=" + item.frequency.rawValue.uppercased()]
@@ -67,12 +64,13 @@ enum ICalendar {
         if let count = item.repeatCount {
             parts.append("COUNT=\(count)")
         } else if let last = item.repeatUntil {
-            parts.append("UNTIL=" + stamp(last, allDay: item.allDay, zone: item.allDay ? zone : nil))
+            parts.append(
+                "UNTIL=" + stamp(last, allDay: item.allDay, zone: item.allDay ? zone : nil, formats: formats))
         }
         return "RRULE:" + parts.joined(separator: ";")
     }
 
-    private static func parseRule(_ value: String, into entry: inout Entry) -> Bool {
+    private static func parseRule(_ value: String, into entry: inout Entry, formats: BatchDateFormatters) -> Bool {
         var fields = [String: String]()
         for component in value.uppercased().components(separatedBy: ";") {
             let pair = component.components(separatedBy: "=")
@@ -95,7 +93,7 @@ enum ICalendar {
         }
         if let value = fields["UNTIL"] {
             guard entry.allDay == (value.count == 8),
-                let last = Field("UNTIL:" + value)?.date, last >= entry.start
+                let last = Field("UNTIL:" + value)?.date(formats), last >= entry.start
             else { return false }
             entry.repeatUntil = last
         }
@@ -116,6 +114,8 @@ enum ICalendar {
     }
 
     static func encode(_ items: [Entry]) -> String {
+        let formats = BatchDateFormatters()
+        let timestamp = stamp(.now, allDay: false, zone: nil, formats: formats)
         var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Daymark//Calendar//EN"]
         for item in items where !item.task {
             let zone =
@@ -126,18 +126,19 @@ enum ICalendar {
             let params = item.allDay ? ";VALUE=DATE" : zone.map { ";TZID=\($0.identifier)" } ?? ""
             lines += [
                 "BEGIN:VEVENT", "UID:\(escape(item.key))@daymark.local",
-                "DTSTAMP:" + stamp(.now, allDay: false, zone: nil),
-                "DTSTART\(params):" + stamp(item.start, allDay: item.allDay, zone: zone),
-                "DTEND\(params):" + stamp(item.end, allDay: item.allDay, zone: zone),
+                "DTSTAMP:" + timestamp,
+                "DTSTART\(params):" + stamp(item.start, allDay: item.allDay, zone: zone, formats: formats),
+                "DTEND\(params):" + stamp(item.end, allDay: item.allDay, zone: zone, formats: formats),
                 "SUMMARY:" + escape(item.title),
             ]
             if !item.notes.isEmpty { lines.append("DESCRIPTION:" + escape(item.notes)) }
             if !item.location.isEmpty { lines.append("LOCATION:" + escape(item.location)) }
             if !item.url.isEmpty { lines.append("URL:" + item.url.filter { !$0.isNewline }) }
             if item.frequency != .none {
-                lines.append(rule(for: item, zone: zone))
+                lines.append(rule(for: item, zone: zone, formats: formats))
                 for start in (item.excludedStarts ?? []).sorted() {
-                    lines.append("EXDATE" + params + ":" + stamp(start, allDay: item.allDay, zone: zone))
+                    lines.append(
+                        "EXDATE" + params + ":" + stamp(start, allDay: item.allDay, zone: zone, formats: formats))
                 }
             }
             lines.append("END:VEVENT")
@@ -162,22 +163,22 @@ enum ICalendar {
                 String($0.dropFirst(5)).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
             }
         }
-        var date: Date? {
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
+        func date(_ formats: BatchDateFormatters) -> Date? {
+            let timeZone: TimeZone
             if let zone {
                 guard let tz = TimeZone(identifier: zone) else { return nil }
-                f.timeZone = tz
+                timeZone = tz
             } else {
-                f.timeZone = value.hasSuffix("Z") ? .gmt : .current
+                timeZone = value.hasSuffix("Z") ? .gmt : .current
             }
-            f.dateFormat =
+            let format =
                 value.count == 8 ? "yyyyMMdd" : value.hasSuffix("Z") ? "yyyyMMdd'T'HHmmss'Z'" : "yyyyMMdd'T'HHmmss"
-            return f.date(from: value)
+            return formats.formatter(format, zone: timeZone).date(from: value)
         }
     }
 
     static func decode(_ text: String, calendar: String, stableKeys: Bool = false) -> Batch {
+        let formats = BatchDateFormatters()
         var batch = Batch()
         var events = [[String: Field]]()
         var exclusions = [Int: [Field]]()
@@ -212,7 +213,7 @@ enum ICalendar {
         var unsupported = Set<String>()
         for fields in events {
             guard let id = fields["UID"]?.value, let instance = fields["RECURRENCE-ID"] else { continue }
-            guard let date = instance.date,
+            guard let date = instance.date(formats),
                 !instance.parameters.contains(where: { $0.uppercased().hasPrefix("RANGE=") }),
                 fields["RRULE"] == nil
             else {
@@ -224,7 +225,7 @@ enum ICalendar {
         for (index, fields) in events.enumerated() {
             let uid = fields["UID"]?.value
             let instance = fields["RECURRENCE-ID"]
-            guard let first = fields["DTSTART"], let start = first.date,
+            guard let first = fields["DTSTART"], let start = first.date(formats),
                 fields["STATUS"]?.value != "CANCELLED", fields["multipleRules"] == nil, fields["EXRULE"] == nil,
                 fields["DURATION"] == nil,
                 fields["RDATE"] == nil, instance == nil || uid != nil,
@@ -234,10 +235,9 @@ enum ICalendar {
                 continue
             }
             let allDay = first.value.count == 8
-            let end =
-                fields["DTEND"]?.date
-                ?? (allDay ? Calendar.planner.add(1, to: start) : start.addingTimeInterval(3600))
-            guard end > start, fields["DTEND"] == nil || fields["DTEND"]?.date != nil else {
+            let explicitEnd = fields["DTEND"]?.date(formats)
+            let end = explicitEnd ?? (allDay ? Calendar.planner.add(1, to: start) : start.addingTimeInterval(3600))
+            guard end > start, fields["DTEND"] == nil || explicitEnd != nil else {
                 batch.skipped += 1
                 continue
             }
@@ -246,7 +246,7 @@ enum ICalendar {
                 start: start, end: end, allDay: allDay, location: unescape(fields["LOCATION"]?.value ?? ""),
                 notes: unescape(fields["DESCRIPTION"]?.value ?? ""), url: fields["URL"]?.value ?? "",
                 zone: first.zone ?? (first.value.hasSuffix("Z") ? TimeZone.gmt.identifier : nil))
-            if let rule = fields["RRULE"]?.value, !parseRule(rule, into: &entry) {
+            if let rule = fields["RRULE"]?.value, !parseRule(rule, into: &entry, formats: formats) {
                 batch.skipped += 1
                 continue
             }
@@ -256,7 +256,7 @@ enum ICalendar {
                 for field in exclusions[index] ?? [] {
                     let prefix = (["EXDATE"] + field.parameters).joined(separator: ";") + ":"
                     for raw in field.value.components(separatedBy: ",") {
-                        guard (raw.count == 8) == allDay, let date = Field(prefix + raw)?.date else {
+                        guard (raw.count == 8) == allDay, let date = Field(prefix + raw)?.date(formats) else {
                             malformed = true
                             break
                         }
@@ -274,7 +274,7 @@ enum ICalendar {
             }
             if stableKeys {
                 var identity = uid ?? (entry.title + "|" + first.value)
-                if let original = instance?.date {
+                if let original = instance?.date(formats) {
                     identity += "|occurrence|" + String(original.timeIntervalSince1970)
                 }
                 let digest = SHA256.hash(data: Data(identity.utf8))

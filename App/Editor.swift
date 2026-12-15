@@ -197,9 +197,8 @@ struct Editor: View {
                             Toggle("Show as free", isOn: Binding(get: { item.free == true }, set: { item.free = $0 }))
                         }
                         if !item.task && item.end > item.start && !item.allDay && item.free != true {
-                            let conflicts = plan.visible.filter { other in
-                                !other.task && other.free != true && other.declined != true && other.key != item.key
-                                    && other.departure < item.end && other.end > item.departure
+                            let conflicts = plan.busy(from: item.departure, until: item.end).filter {
+                                $0.key != item.key
                             }
                             if let first = conflicts.first {
                                 Label(
@@ -350,12 +349,7 @@ struct Editor: View {
                         }), in: item.start..., displayedComponents: .date)
             } else {
                 DatePicker("Ends", selection: $item.end, in: item.start...).environment(\.timeZone, zone)
-                Picker("Time zone", selection: $item.zone) {
-                    Text("Local").tag(nil as String?)
-                    ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { id in
-                        Text(id.replacingOccurrences(of: "_", with: " ")).tag(Optional(id))
-                    }
-                }
+                ZonePicker(zone: $item.zone)
             }
         }
         if oneLocalOccurrence || (item.isTodoist && item.frequency == .none) {
@@ -419,6 +413,22 @@ struct Editor: View {
                 dismiss()
             } catch { self.error = error.localizedDescription }
             saving = false
+        }
+    }
+}
+
+private struct ZonePicker: View {
+    @Binding var zone: String?
+    private static let zones = TimeZone.knownTimeZoneIdentifiers.map {
+        (id: $0, title: $0.replacingOccurrences(of: "_", with: " "))
+    }
+
+    var body: some View {
+        Picker("Time zone", selection: $zone) {
+            Text("Local").tag(nil as String?)
+            ForEach(Self.zones, id: \.id) { zone in
+                Text(zone.title).tag(Optional(zone.id))
+            }
         }
     }
 }

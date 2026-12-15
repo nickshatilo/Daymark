@@ -32,3 +32,9 @@ The DaymarkMobile test scheme includes simulator integration tests. Launch Dayma
 Run the [optional scheduling tests](../Scheduling/README.md) with `node --test Scheduling/server.test.mjs`.
 
 To regenerate the original icon assets, run `swift Tools/Icon.swift` from the repository root.
+
+### Performance checks
+
+Run `Tools/benchmark.sh` on a Mac with a desktop session. It builds an optimized copy of the app and drives the desktop views in an offscreen window with 6,000 synthetic entries. No calendar access or account setup is needed.
+
+Compare runs on the same machine. Navigation timings include layout, display and main-thread delays across six steps. They exclude a nominal 10 ms run-loop pause. Idle CPU is measured over 1.8 seconds per view, with 100% representing one core. Typing measures input responsiveness. The search worker is timed separately from the 90 ms typing delay. These checks exclude provider latency, widget publication and live calendar writes.

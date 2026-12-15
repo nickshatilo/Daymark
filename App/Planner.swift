@@ -69,9 +69,11 @@ final class Planner {
     #if os(iOS)
         let tracker = MeetingTracker()
         func updateLiveActivity() {
-            guard !demo, scheduleAlerts, lastRead != nil else { return }
+            guard !demo, scheduleAlerts, lastRead != nil, library.liveLead != nil || tracker.needsUpdate else {
+                return
+            }
             let window = WidgetData.window(now: .now)
-            let items = widgetRemote + library.onDeviceEntries.flatMap { $0.occurrences(in: window) }
+            let items = widgetRemote + widgetLocal(in: window)
             let included = selected
             let relevant = items.filter {
                 included.contains($0.calendar) && library.hiddenItems?.contains($0.id) != true
@@ -94,10 +96,11 @@ final class Planner {
     var todoistIssue: String?
 
     private func replaceTodoist(_ next: Snapshot) {
-        external = next
         todoistRead = .now
         todoistIssue = nil
-        rebuild()
+        guard external != next else { return }
+        external = next
+        rebuild(entriesChanged: true)
         publishWidgets()
     }
     func connectTodoist(_ token: String) async {
@@ -114,6 +117,7 @@ final class Planner {
     func disconnectTodoist() async {
         guard !demo && !locked else { return }
         todoistRevision += 1
+        refreshingTodoist = false
         do {
             try await todoist.disconnect()
             replaceTodoist(Snapshot())
@@ -127,9 +131,14 @@ final class Planner {
     }
     private func refreshTodoist(force: Bool) async {
         guard !demo && library.todoist == true else { return }
-        if !force, let todoistRead, Date.now.timeIntervalSince(todoistRead) < 60 { return }
+        if !force {
+            if refreshingTodoist { return }
+            if let todoistRead, Date.now.timeIntervalSince(todoistRead) < 60 { return }
+        }
         todoistRevision += 1
         let request = todoistRevision
+        refreshingTodoist = true
+        defer { if request == todoistRevision { refreshingTodoist = false } }
         do {
             let next = try await todoist.load()
             if request == todoistRevision && library.todoist == true { replaceTodoist(next) }
@@ -155,7 +164,21 @@ final class Planner {
         } catch { weatherIssue = error.localizedDescription }
     }
     private var locked = false
-    private var generation = 0
+    @ObservationIgnored private var readWorker: Task<Void, Never>?
+    @ObservationIgnored private var pendingRead = false
+    @ObservationIgnored private var pendingRefresh = false
+    @ObservationIgnored private var remoteWorker: Task<Void, Never>?
+    @ObservationIgnored private var remoteForce = false
+    @ObservationIgnored private var refreshingTodoist = false
+    private(set) var revision = 0
+    private(set) var indexedDays = [Date]()
+    @ObservationIgnored private var indexedRange: DateInterval?
+    @ObservationIgnored private var ordered = [Entry]()
+    @ObservationIgnored private var latestEnds = [Date]()
+    @ObservationIgnored private var longestTravel: TimeInterval = 0
+    @ObservationIgnored private var localWindow: DateInterval?
+    @ObservationIgnored private var local = [Entry]()
+    @ObservationIgnored private var widgetCache: (window: DateInterval, entries: [Entry])?
     var lastRead: Date?
     var widgetIssue: String?
     @ObservationIgnored var widgetRemote = [Entry]()
@@ -176,12 +199,18 @@ final class Planner {
         return c.dateInterval(of: unit, for: date) ?? DateInterval(start: date, end: c.add(1, to: date))
     }
     var showTasks = false
-    var loading = false
+    private(set) var loading = false
+    private(set) var refreshing = false
+    func reloadIfNeeded() async {
+        guard !loading, lastRead.map({ Date.now.timeIntervalSince($0) > 10 }) ?? true else { return }
+        await reload()
+    }
     @ObservationIgnored private var updatePending: Task<Void, Never>?
     func storeChanged() {
         updatePending?.cancel()
         updatePending = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            self?.updatePending = nil
             await self?.reload()
         }
     }
@@ -238,9 +267,8 @@ final class Planner {
         return true
     }
     var problem: String?
-    var sources: [Source] {
-        Source.offline + library.extra + snapshot.sources + external.sources + (library.feeds ?? []).map(\.source)
-    }
+    private(set) var sources = [Source]()
+    private(set) var sourcesByID = [String: Source]()
     private(set) var focusName: String?
     var focusIDs: Set<String>? { focusName.map { library.sets[$0] ?? [] } }
     func setFocus(_ name: String?) {
@@ -282,31 +310,90 @@ final class Planner {
         rebuild()
     }
 
+    // A save or EventKit change during a fetch needs a fresh read. Collapse the
+    // burst into one trailing pass, and let every caller await that pass.
     func reload(refresh: Bool = false, forceFeeds: Bool = true) async {
-        generation += 1
-        let token = generation
-        loading = true
+        updatePending?.cancel()
+        updatePending = nil
+        pendingRead = true
+        pendingRefresh = pendingRefresh || refresh
+        if readWorker == nil {
+            loading = true
+            readWorker = Task {
+                defer {
+                    readWorker = nil
+                    loading = false
+                }
+                while pendingRead {
+                    pendingRead = false
+                    let force = pendingRefresh
+                    pendingRefresh = false
+                    await readCalendars(refresh: force)
+                }
+            }
+        }
+        await readWorker?.value
+        // Network requests must never hold up a calendar write or its readback.
+        guard refresh else {
+            if remoteWorker == nil {
+                await refreshTodoist(force: false)
+                if publishes { await loadWeather() }
+            }
+            return
+        }
+        if remoteWorker == nil {
+            refreshing = true
+            remoteForce = forceFeeds
+            remoteWorker = Task {
+                defer {
+                    remoteWorker = nil
+                    refreshing = false
+                }
+                await refreshSubscriptions(force: remoteForce)
+                await refreshTodoist(force: true)
+                if publishes { await loadWeather(force: true) }
+            }
+        } else if forceFeeds && !remoteForce {
+            await remoteWorker?.value
+            await refreshSubscriptions(force: true)
+            return
+        }
+        await remoteWorker?.value
+    }
+
+    private func readCalendars(refresh: Bool) async {
         let requested = range
-        let next =
-            demo
-            ? Snapshot() : await accounts.load(requested, refresh: refresh, completed: library.showCompleted == true)
+        let completed = library.showCompleted == true
+        let next = demo ? Snapshot() : await accounts.load(requested, refresh: refresh, completed: completed)
+        guard !pendingRead else { return }
         let window = WidgetData.window(now: .now)
         let widgetItems: [Entry]
         if demo || (window.start >= requested.start && window.end <= requested.end) {
             widgetItems = next.entries.filter { $0.intersects(window) }
         } else {
-            widgetItems = await accounts.load(window, refresh: false).entries
+            // The first pass already fetched reminders without a date predicate.
+            let events = await accounts.load(window, refresh: false, includeReminders: false)
+            widgetItems = events.entries + next.entries.filter { $0.task && !$0.done && $0.intersects(window) }
         }
-        guard generation == token else { return }
-        snapshot = next
-        widgetRemote = widgetItems
+        guard !pendingRead, requested == range, completed == (library.showCompleted == true) else {
+            pendingRead = true
+            return
+        }
+        let changed = next != snapshot
+        let reindex = changed || indexedRange != requested
+        let republish = reindex || lastRead == nil || widgetItems != widgetRemote || widgetCache?.window != window
+        if changed { snapshot = next }
+        if republish { widgetRemote = widgetItems }
         lastRead = .now
-        loading = false
-        rebuild()
-        publishWidgets()
-        if refresh { await refreshSubscriptions(force: forceFeeds) }
-        await refreshTodoist(force: refresh)
-        if publishes { await loadWeather(force: refresh) }
+        if reindex {
+            rebuild(entriesChanged: true)
+        } else {
+            #if os(iOS)
+                if republish { updateLiveActivity() }
+            #endif
+            if !demo && !locked && scheduleAlerts { notifications.reconcile(library) }
+        }
+        if republish || widgetIssue != nil { publishWidgets() }
     }
 
     func connect(tasks: Bool) async throws {
@@ -314,51 +401,111 @@ final class Planner {
         await reload()
     }
 
-    private func rebuild() {
+    func widgetLocal(in window: DateInterval) -> [Entry] {
+        if let widgetCache, widgetCache.window == window { return widgetCache.entries }
+        let entries: [Entry]
+        if let localWindow, localWindow.start <= window.start, window.end <= localWindow.end {
+            entries = local.filter { $0.intersects(window) }
+        } else {
+            entries = library.onDeviceEntries.flatMap { $0.occurrences(in: window, using: c) }
+        }
+        widgetCache = (window, entries)
+        return entries
+    }
+
+    private func rebuild(entriesChanged: Bool = false) {
         let window = range
-        let entries =
-            library.onDeviceEntries.flatMap { $0.undated ? [$0] : $0.occurrences(in: window) } + snapshot.entries
-            + external.entries
+        let inventory =
+            Source.offline + library.extra + snapshot.sources + external.sources
+            + (library.feeds ?? []).map(\.source)
+        if sources != inventory {
+            sources = inventory
+            sourcesByID = Dictionary(inventory.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        }
+        if entriesChanged || localWindow != window {
+            if localWindow != window {
+                local = library.onDeviceEntries.flatMap { $0.undated ? [$0] : $0.occurrences(in: window, using: c) }
+                localWindow = window
+            }
+            let entries = local + snapshot.entries + external.entries
+            let indices = entries.indices.sorted { entries[$0].start < entries[$1].start }
+            ordered = indices.map { entries[$0] }
+        }
+        let settings = library
         var seen = Set<String>()
+        seen.reserveCapacity(ordered.count)
         let included = selected
-        visible = entries.filter { item in
-            guard included.contains(item.calendar), !item.done || library.showCompleted == true,
-                item.declined != true || library.showDeclined == true,
-                library.showHidden == true || library.hiddenItems?.contains(item.id) != true
+        let filtered = ordered.filter { item in
+            guard included.contains(item.calendar), !item.done || settings.showCompleted == true,
+                item.declined != true || settings.showDeclined == true,
+                settings.showHidden == true || settings.hiddenItems?.contains(item.id) != true
             else { return false }
             let key =
-                library.combine == true && !item.task
+                settings.combine == true && !item.task
                 ? "\(item.start.timeIntervalSince1970)|\(item.end.timeIntervalSince1970)|\(item.title.lowercased())"
                 : item.id
             return seen.insert(key).inserted
         }
-        .sorted { $0.start < $1.start }
         var result = [Date: [Entry]]()
-        for item in visible where item.intersects(window) {
-            var day = c.startOfDay(for: max(window.start, item.start))
+        var allDay = [Date: [Entry]]()
+        // Prefix maxima retain long events spanning the start of a query.
+        var lastEnd = Date.distantPast
+        longestTravel = 0
+        latestEnds = filtered.map { item in
+            if !item.task {
+                lastEnd = max(lastEnd, item.end)
+                longestTravel = max(longestTravel, item.start.timeIntervalSince(item.departure))
+            }
+            return lastEnd
+        }
+        var start = window.start
+        var next = start
+        for item in filtered where item.intersects(window) {
+            if item.start >= next || start == next {
+                start = c.startOfDay(for: max(window.start, item.start))
+                next = c.add(1, to: start)
+            }
+            var day = start
             repeat {
                 if item.allDay {
-                    result[day, default: []].insert(item, at: 0)
+                    allDay[day, default: []].append(item)
                 } else {
                     result[day, default: []].append(item)
                 }
-                day = c.add(1, to: day)
+                day = day == start ? next : c.add(1, to: day)
             } while day < min(item.end, window.end) && !item.task
         }
+        for (day, rows) in allDay { result[day] = rows.reversed() + (result[day] ?? []) }
+        visible = filtered
         index = result
+        indexedDays = result.keys.sorted()
+        indexedRange = window
+        revision += 1
         #if os(iOS)
             updateLiveActivity()
         #endif
-        if !demo && !locked && scheduleAlerts {
-            notifications.reconcile(library)
+        if !demo && !locked && scheduleAlerts { notifications.reconcile(library) }
+    }
+
+    func busy(from start: Date, until end: Date) -> [Entry] {
+        let entries = visible
+        var lower = 0
+        var upper = latestEnds.count
+        while lower < upper {
+            let mid = (lower + upper) / 2
+            if latestEnds[mid] <= start { lower = mid + 1 } else { upper = mid }
+        }
+        let limit = end.addingTimeInterval(longestTravel)
+        return entries[lower...].prefix { $0.start < limit }.filter {
+            !$0.task && $0.free != true && $0.declined != true && $0.departure < end && $0.end > start
         }
     }
 
     func source(_ item: Entry) -> Source {
-        sources.first { $0.id == item.calendar }
+        sourcesByID[item.calendar]
             ?? Source(id: "", title: "Unavailable", account: "", rgb: 0x888888, writable: false)
     }
-    func items(_ day: Date) -> [Entry] { index[c.startOfDay(for: day)] ?? [] }
+    func items(_ day: Date) -> [Entry] { index[day] ?? index[c.startOfDay(for: day)] ?? [] }
     func step(_ delta: Int, mode: Mode? = nil, compact: Bool = false) {
         if compact && (mode ?? self.mode) == .week {
             date = c.add(delta * 5, to: date)
@@ -419,9 +566,33 @@ final class Planner {
                     at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try JSONEncoder().encode(next).write(to: file, options: .atomic)
             }
+            let old = library
+            let inputsChanged = !(old.feeds ?? []).elementsEqual(next.feeds ?? []) {
+                $0.source == $1.source && $0.entries == $1.entries
+            }
+            let content = old.items != next.items || inputsChanged
+            let sets = old.sets != next.sets
+            let reindex =
+                content || old.extra != next.extra || old.hidden != next.hidden
+                || old.hiddenItems != next.hiddenItems || old.combine != next.combine
+                || old.showCompleted != next.showCompleted || old.showDeclined != next.showDeclined
+                || old.showHidden != next.showHidden || (sets && focusName != nil)
             library = next
-            rebuild()
-            publishWidgets()
+            if content {
+                localWindow = nil
+                widgetCache = nil
+            }
+            if reindex {
+                rebuild(entriesChanged: content)
+            } else {
+                if old.muted != next.muted && !demo && scheduleAlerts { notifications.reconcile(next) }
+                #if os(iOS)
+                    if old.liveLead != next.liveLead || old.hideLiveTitle != next.hideLiveTitle {
+                        updateLiveActivity()
+                    }
+                #endif
+            }
+            if reindex || sets || old.city != next.city || old.fahrenheit != next.fahrenheit { publishWidgets() }
             return true
         } catch {
             problem = error.localizedDescription

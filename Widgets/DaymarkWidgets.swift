@@ -68,6 +68,8 @@ struct Moment: TimelineEntry {
 typealias ModelEntry = Entry
 
 struct ScheduleProvider: AppIntentTimelineProvider {
+    var layout: Layout = .next
+
     func placeholder(in context: Context) -> Moment { example(DisplayOptions()) }
 
     func example(_ options: DisplayOptions) -> Moment {
@@ -87,6 +89,12 @@ struct ScheduleProvider: AppIntentTimelineProvider {
     }
     func read(_ options: DisplayOptions) async -> Moment {
         let now = Date()
+        if layout == .action || layout == .icon || layout == .date {
+            let weather =
+                layout != .action && options.weather
+                ? WidgetData.read().weather[Calendar.planner.startOfDay(for: now)] : nil
+            return Moment(date: now, items: [], weather: weather, options: options)
+        }
         var data = WidgetData.read()
         let window = WidgetData.window(now: now)
         let events = EKEventStore.authorizationStatus(for: .event)
@@ -173,7 +181,8 @@ protocol CalendarWidget: Widget { var layout: Layout { get } }
 extension CalendarWidget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(
-            kind: "Daymark.\(layout.rawValue)", intent: DisplayOptions.self, provider: ScheduleProvider()
+            kind: "Daymark.\(layout.rawValue)", intent: DisplayOptions.self,
+            provider: ScheduleProvider(layout: layout)
         ) { moment in
             WidgetView(layout: layout, moment: moment)
         }

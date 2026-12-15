@@ -61,6 +61,10 @@ final class LocalNotifications {
     private var last: [LocalAlert]?
     var onError: ((String?) -> Void)?
 
+    @concurrent private static func upcoming(_ library: Library) async -> [LocalAlert] {
+        LocalAlert.upcoming(library.items, muted: library.muted ?? [], now: .now)
+    }
+
     func reconcile(_ library: Library) {
         pending = library
         guard worker == nil else { return }
@@ -68,7 +72,8 @@ final class LocalNotifications {
             defer { worker = nil }
             while let next = pending {
                 pending = nil
-                let alerts = LocalAlert.upcoming(next.items, muted: next.muted ?? [], now: .now)
+                let alerts = await Self.upcoming(next)
+                guard pending == nil else { continue }
                 guard alerts != last else { continue }
                 do {
                     try await schedule(alerts)

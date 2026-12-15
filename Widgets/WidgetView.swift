@@ -181,8 +181,9 @@ struct WidgetView: View {
             let count = max(1, Int((geo.size.height - 20) / 36))
             VStack(alignment: .leading, spacing: 3) {
                 header("Upcoming")
-                if moment.upcoming.isEmpty { empty }
-                ForEach(moment.upcoming.prefix(count)) { item in
+                let upcoming = moment.upcoming
+                if upcoming.isEmpty { empty }
+                ForEach(upcoming.prefix(count)) { item in
                     let row = HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2).fill(color(item)).frame(width: 3, height: 26)
                         VStack(alignment: .leading, spacing: 0) {

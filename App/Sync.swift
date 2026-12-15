@@ -10,7 +10,7 @@ extension Planner {
             return
         }
         let window = WidgetData.window(now: .now)
-        let local = library.onDeviceEntries.flatMap { $0.occurrences(in: window) }
+        let local = widgetLocal(in: window)
         let colors = Dictionary(sources.map { ($0.id, $0.rgb) }, uniquingKeysWith: { first, _ in first })
         let rows = (local + widgetRemote + external.entries).filter {
             !$0.done && !$0.undated && $0.intersects(window)

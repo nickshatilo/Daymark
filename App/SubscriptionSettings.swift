@@ -23,20 +23,28 @@ actor FeedReader {
 extension Planner {
     func refreshSubscriptions(force: Bool) async {
         guard publishes, !demo else { return }
-        for feed in library.feeds ?? [] {
-            guard force || Date.now.timeIntervalSince(feed.updated) >= 3600 else { continue }
-            guard readingFeeds.insert(feed.id).inserted else { continue }
-            defer { readingFeeds.remove(feed.id) }
+        let feeds = (library.feeds ?? []).filter {
+            (force || Date.now.timeIntervalSince($0.updated) >= 3600) && !readingFeeds.contains($0.id)
+        }
+        guard !feeds.isEmpty else { return }
+        let ids = Set(feeds.map(\.id))
+        readingFeeds.formUnion(ids)
+        defer { readingFeeds.subtract(ids) }
+        var updates = [String: CalendarFeed]()
+        for feed in feeds {
             do {
-                let latest = try await feedReader.refresh(feed)
-                guard let index = library.feeds?.firstIndex(where: { $0.id == feed.id }) else { continue }
-                change { $0.feeds?[index] = latest }
+                updates[feed.id] = try await feedReader.refresh(feed)
                 failedFeeds.remove(feed.id)
             } catch {
                 if library.feeds?.contains(where: { $0.id == feed.id }) == true {
                     failedFeeds.insert(feed.id)
                 }
             }
+        }
+        guard !updates.isEmpty else { return }
+        // Merge with the current inventory, including subscriptions edited during I/O.
+        change { library in
+            library.feeds = library.feeds?.map { updates[$0.id] ?? $0 }
         }
     }
 }

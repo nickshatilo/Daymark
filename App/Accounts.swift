@@ -1,7 +1,7 @@
 import EventKit
 import Foundation
 
-struct Snapshot: Sendable {
+struct Snapshot: Equatable, Sendable {
     var sources = [Source]()
     var entries = [Entry]()
     var eventDefault: String?
@@ -42,7 +42,8 @@ actor Accounts {
     static func read(_ object: EKCalendarItem, start: Date, end: Date, allDay: Bool) -> Entry {
         let reminder = object as? EKReminder
         let event = object as? EKEvent
-        let people = event?.attendees?.compactMap { $0.name }.sorted()
+        let attendees = object.attendees
+        let people = event == nil ? nil : attendees?.compactMap { $0.name }.sorted()
         let free = event.flatMap { $0.availability == .notSupported ? nil : $0.availability == .free }
         return Entry(
             key: object.calendarItemIdentifier, calendar: object.calendar.calendarIdentifier,
@@ -52,7 +53,7 @@ actor Accounts {
             undated: reminder != nil && reminder?.dueDateComponents == nil,
             alertMinutes: object.alarms?.first.map { Int(-$0.relativeOffset / 60) },
             zone: object.timeZone?.identifier, remote: true, recurring: object.hasRecurrenceRules,
-            declined: object.attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined },
+            declined: attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined },
             free: free, organizer: event?.organizer?.name, guests: people,
             reminderExternalID: reminder?.calendarItemExternalIdentifier, priority: reminder?.priority)
     }
@@ -78,7 +79,9 @@ actor Accounts {
         return result
     }
 
-    func load(_ range: DateInterval, refresh: Bool, completed: Bool = false) async -> Snapshot {
+    func load(_ range: DateInterval, refresh: Bool, completed: Bool = false, includeReminders: Bool = true) async
+        -> Snapshot
+    {
         // An asynchronous reminder fetch can overlap a save on the actor. Never reset its store.
         let store = EKEventStore()
         defer { withExtendedLifetime(store) {} }
@@ -94,7 +97,7 @@ actor Accounts {
                 Self.read($0, start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay)
             }
         }
-        if tasks {
+        if tasks && includeReminders {
             let predicate =
                 completed
                 ? store.predicateForReminders(in: nil)

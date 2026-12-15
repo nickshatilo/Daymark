@@ -17,6 +17,45 @@ struct CalendarTests {
     var seed: Entry { Entry(start: now, end: now.addingTimeInterval(3600)) }
     func parse(_ line: String) -> Entry { QuickAdd.parse(line, seed: seed, now: now, calendar: c) }
 
+    @Test func mixedZonesAndMalformedEndInBatch() {
+        let calendar = """
+            BEGIN:VCALENDAR
+            BEGIN:VEVENT
+            DTSTART;TZID=America/New_York:20261214T070000
+            DTEND;TZID=America/New_York:20261214T080000
+            SUMMARY:New York
+            END:VEVENT
+            BEGIN:VEVENT
+            DTSTART;TZID=Europe/Lisbon:20261214T120000
+            DTEND:20261214T130000Z
+            SUMMARY:Lisbon
+            END:VEVENT
+            BEGIN:VEVENT
+            DTSTART:20261214T120000Z
+            DTEND:invalid
+            SUMMARY:Bad end
+            END:VEVENT
+            END:VCALENDAR
+            """
+        let batch = ICalendar.decode(calendar, calendar: "work")
+        #expect(batch.skipped == 1)
+        #expect(batch.entries.map(\.start) == [now, now])
+        let exported = ICalendar.encode(batch.entries)
+        let roundTrip = ICalendar.decode(exported, calendar: "work")
+        #expect(roundTrip.entries.map(\.end) == [now.addingTimeInterval(3600), now.addingTimeInterval(3600)])
+    }
+
+    @Test func meetingAfterOrdinaryLinks() {
+        var item = seed
+        item.url = "https://example.org/details"
+        item.notes = "See https://example.org/docs then https://meet.google.com/abc-defg-hij."
+        #expect(item.resolvedLinks.first?.absoluteString == item.url)
+        #expect(item.link?.host == "meet.google.com")
+        item.task = true
+        #expect(item.meeting == nil)
+        #expect(item.link?.absoluteString == item.url)
+    }
+
     @Test func quickEntry() {
         let item = parse("Lunch tomorrow at 1pm for 45m @ Café Lisboa")
         #expect(item.title == "Lunch")

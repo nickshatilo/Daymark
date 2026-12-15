@@ -15,7 +15,8 @@ struct Schedule: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 Text("All day").font(.caption2).foregroundStyle(.secondary).frame(width: gutter)
-                ForEach(dates, id: \.self) { date in
+                ForEach(dates.indices, id: \.self) { column in
+                    let date = dates[column]
                     Button {
                         plan.date = date
                         plan.mode = .day
@@ -70,7 +71,8 @@ struct Schedule: View {
                         }
                         HStack(spacing: 0) {
                             Spacer().frame(width: gutter)
-                            ForEach(dates, id: \.self) { date in
+                            ForEach(dates.indices, id: \.self) { column in
+                                let date = dates[column]
                                 TimeColumn(date: date, hour: hour, narrow: narrow)
                             }
                         }.frame(height: 24 * hour)
@@ -86,14 +88,15 @@ struct TimeColumn: View {
     let date: Date
     let hour: CGFloat
     let narrow: Bool
-    func y(_ time: Date) -> CGFloat {
+    func y(_ time: Date, until end: Date) -> CGFloat {
         if time <= date { return 0 }
-        if time >= plan.c.add(1, to: date) { return 24 * hour }
+        if time >= end { return 24 * hour }
         let pieces = plan.c.dateComponents([.hour, .minute], from: time)
         return hour * (CGFloat(pieces.hour ?? 0) + CGFloat(pieces.minute ?? 0) / 60)
     }
 
     var body: some View {
+        let dayEnd = plan.c.add(1, to: date)
         let slots = Slot.pack(plan.items(date).filter { !$0.allDay })
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
@@ -103,17 +106,22 @@ struct TimeColumn: View {
                         let step = min(95, max(0, Int(point.y / hour * 4)))
                         plan.create(plan.c.at(step / 4, (step % 4) * 15, on: date))
                     }
-                ForEach(slots) { slot in
+                ForEach(slots.indices, id: \.self) { i in
+                    let slot = slots[i]
                     let item = slot.entry
-                    let color = plan.source(item).color
+                    let source = plan.source(item)
+                    let color = source.color
+                    let time = item.start.formatted(date: .omitted, time: .shortened)
                     let width = geo.size.width / CGFloat(slot.width)
-                    let height = max(17, y(item.end) - y(item.start) - 1)
+                    let top = y(item.start, until: dayEnd)
+                    let height = max(17, y(item.end, until: dayEnd) - top - 1)
+                    let meeting = width >= 55 && height >= 24 ? item.meeting : nil
                     Button {
                         plan.open(item)
                     } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             if height >= 32 && width >= 45 {
-                                Text(item.start, style: .time).lineLimit(1).minimumScaleFactor(0.8)
+                                Text(verbatim: time).lineLimit(1).minimumScaleFactor(0.8)
                             }
                             Text(item.title).fontWeight(.semibold).lineLimit(width < 85 ? 4 : 2).minimumScaleFactor(
                                 0.85)
@@ -122,7 +130,7 @@ struct TimeColumn: View {
                             }
                         }.font(.system(size: width < 38 ? 9 : width < 78 ? 10 : 12))
                             .padding(.leading, width < 85 ? 3 : 6)
-                            .padding(.trailing, item.meeting != nil && width >= 55 && height >= 24 ? 26 : 3)
+                            .padding(.trailing, meeting != nil ? 26 : 3)
                             .padding(.vertical, 1)
                             .frame(width: max(1, width - 1), height: height, alignment: .topLeading)
                             .background(color.opacity(0.22))
@@ -130,27 +138,27 @@ struct TimeColumn: View {
                             .clipShape(RoundedRectangle(cornerRadius: 3))
                     }.buttonStyle(.plain)
                         .overlay(alignment: .topTrailing) {
-                            if width >= 55 && height >= 24 {
-                                MeetingButton(item: item, compact: true).font(.caption).padding(4)
+                            if let meeting {
+                                MeetingButton(item: item, meeting: meeting, compact: true).font(.caption).padding(4)
                             }
                         }
                         .onDrag { plan.beginDrag(item) }
                         .contextMenu { ItemActions(item: item) }
                         #if os(macOS)
                             .overlay {
-                                if item.canResize && plan.source(item).writable && height >= 24 && width >= 28 {
+                                if item.canResize && source.writable && height >= 24 && width >= 28 {
                                     ResizeHandles(entry: item, day: date, hour: hour, color: color)
                                 }
                             }
                         #endif
-                        .help(item.title + " · " + item.start.formatted(date: .omitted, time: .shortened))
-                        .offset(x: CGFloat(slot.lane) * width, y: y(item.start))
+                        .help(item.title + " · " + time)
+                        .offset(x: CGFloat(slot.lane) * width, y: top)
                 }
                 if plan.c.isDateInToday(date) {
                     TimelineView(.everyMinute) { context in
                         Rectangle().fill(.red).frame(height: 1)
                             .overlay(alignment: .leading) { Circle().fill(.red).frame(width: 7) }
-                            .offset(y: y(context.date))
+                            .offset(y: y(context.date, until: dayEnd))
                     }.allowsHitTesting(false)
                 }
             }

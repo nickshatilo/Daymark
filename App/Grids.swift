@@ -63,14 +63,8 @@ struct MonthCell: View {
                     .background(selected ? Color.blue : today ? Color.blue.opacity(0.13) : Color.clear, in: Capsule())
                     .onTapGesture { showDay() }
             }.padding(.horizontal, compact ? 2 : 5).frame(height: compact ? 21 : 27)
-            ForEach(items.prefix(count)) { item in
-                Button {
-                    plan.open(item)
-                } label: {
-                    MonthLine(item: item, compact: compact, showTimes: showTimes)
-                }.buttonStyle(.plain).help(item.title).onDrag { plan.beginDrag(item) }.contextMenu {
-                    ItemActions(item: item)
-                }
+            if count > 0 {
+                MonthRows(items: items.prefix(count), compact: compact, showTimes: showTimes)
             }
             if items.count > count {
                 Button("+\(items.count-count) more") { showDay() }
@@ -87,14 +81,28 @@ struct MonthCell: View {
         .overlay(alignment: .top) { Rectangle().fill(.secondary.opacity(0.26)).frame(height: 0.6) }.overlay(
             alignment: .leading
         ) { Rectangle().fill(.secondary.opacity(0.26)).frame(width: 0.6) }
-        .onTapGesture(count: 2) {
-            plan.date = date
-            plan.create()
-        }
-        .onTapGesture {
-            plan.date = date
-            if compact { plan.mode = .agenda }
-        }
+        #if os(macOS)
+            .onTapGesture {
+                let event = NSApp.currentEvent
+                let doubleClick =
+                    (event?.type == .leftMouseUp || event?.type == .leftMouseDown)
+                    && event?.clickCount == 2
+                plan.date = date
+                if doubleClick { plan.create() }
+            }
+        #else
+            .onTapGesture {
+                plan.date = date
+                if compact { plan.mode = .agenda }
+            }
+            .simultaneousGesture(
+                TapGesture(count: 2).onEnded {
+                    if !compact {
+                        plan.date = date
+                        plan.create()
+                    }
+                })
+        #endif
         .dropDestination(for: String.self) { (tokens: [String], _: CGPoint) -> Bool in plan.drop(tokens, on: date) }
         .contextMenu {
             Button("New Event") {
@@ -120,6 +128,78 @@ struct MonthCell: View {
     }
 }
 
+/// Lay out the visible text once per cell. Keep a native interactive target
+/// for every row so that drag, keyboard navigation and menus still work.
+private struct MonthRows: View {
+    @Environment(Planner.self) private var plan
+    @Environment(\.layoutDirection) private var direction
+    let items: ArraySlice<Entry>
+    let compact: Bool
+    let showTimes: Bool
+    private var lineHeight: CGFloat { compact ? 14 : 18 }
+
+    var body: some View {
+        let colors = items.map { plan.source($0).color }
+        let rtl = direction == .rightToLeft
+        VStack(spacing: 1) {
+            ForEach(items.indices, id: \.self) { i in
+                let item = items[i]
+                Button {
+                    plan.open(item)
+                } label: {
+                    Color.clear.frame(height: lineHeight).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
+                .accessibilityValue(item.allDay ? "All day" : item.start.formatted(date: .omitted, time: .shortened))
+                .help(item.title)
+                .onDrag { plan.beginDrag(item) }
+                .contextMenu { ItemActions(item: item) }
+            }
+        }
+        .background {
+            Canvas { context, size in
+                for (i, item) in items.enumerated() {
+                    let top = CGFloat(i) * (lineHeight + 1)
+                    let center = top + lineHeight / 2
+                    let color = colors[i]
+                    var left: CGFloat = compact ? 4 : 6
+                    var right = size.width - left
+                    if item.allDay {
+                        let rect = CGRect(x: 2, y: top, width: max(0, size.width - 4), height: lineHeight)
+                        context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(color.opacity(0.27)))
+                    }
+                    if item.task || !item.allDay {
+                        let side: CGFloat = item.task ? (compact ? 8 : 10) : (compact ? 5 : 7)
+                        let rect = CGRect(
+                            x: rtl ? right - side : left, y: center - side / 2, width: side, height: side)
+                        if item.task {
+                            context.stroke(
+                                Path(roundedRect: rect, cornerRadius: 2), with: .color(color), lineWidth: 1)
+                        } else {
+                            context.fill(Path(ellipseIn: rect), with: .color(color))
+                        }
+                        if rtl { right -= side + (compact ? 2 : 4) } else { left += side + (compact ? 2 : 4) }
+                    }
+                    if !compact && showTimes && !item.allDay {
+                        let time = context.resolve(
+                            Text(verbatim: item.start.formatted(date: .omitted, time: .shortened))
+                                .font(.system(size: 10)).foregroundColor(.secondary))
+                        let width = time.measure(in: size).width
+                        context.draw(time, at: CGPoint(x: rtl ? left + width / 2 : right - width / 2, y: center))
+                        if rtl { left += width + 4 } else { right -= width + 4 }
+                    }
+                    guard right > left else { continue }
+                    let label = Text(verbatim: item.title).font(.system(size: compact ? 10 : 12, weight: .medium))
+                        .strikethrough(item.done || item.declined == true)
+                    let line: CGFloat = compact ? 12 : 15
+                    context.draw(label, in: CGRect(x: left, y: center - line / 2, width: right - left, height: line))
+                }
+            }
+        }
+    }
+}
+
 struct MonthLine: View {
     @Environment(Planner.self) private var plan
     let item: Entry
@@ -137,7 +217,8 @@ struct MonthLine: View {
                 0.89)
             Spacer(minLength: 0)
             if !compact && showTimes && !item.allDay {
-                Text(item.start, style: .time).font(.system(size: 10)).fixedSize().foregroundStyle(.secondary)
+                Text(verbatim: item.start.formatted(date: .omitted, time: .shortened)).font(.system(size: 10))
+                    .fixedSize().foregroundStyle(.secondary)
             }
         }.lineLimit(1).font(.system(size: compact ? 10 : 12))
             .padding(.horizontal, compact ? 2 : 4).frame(height: compact ? 14 : 18)

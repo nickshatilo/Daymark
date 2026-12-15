@@ -121,7 +121,7 @@ struct PrintSchedule: View {
             + through.formatted(date: .abbreviated, time: .omitted)
     }
     private var rows: [ScheduleRow] {
-        plan.index.keys.filter { $0 >= start && $0 <= through }.sorted().flatMap { day in
+        plan.indexedDays.filter { $0 >= start && $0 <= through }.flatMap { day in
             plan.items(day).compactMap { item -> ScheduleRow? in
                 guard item.task ? tasks : (item.allDay ? allDay : timed) else { return nil }
                 return ScheduleRow(entry: item, day: day, source: plan.source(item))

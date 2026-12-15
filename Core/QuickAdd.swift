@@ -1,6 +1,45 @@
 import Foundation
 
 enum QuickAdd {
+    private enum Pattern {
+        private static func compile(_ pattern: String) -> NSRegularExpression {
+            try! NSRegularExpression(pattern: pattern, options: .caseInsensitive)
+        }
+        private static let weekdayPattern = #"(?:sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?"#
+        static let task = compile(#"^(?:(?:todo|task|reminder|remind me to)\b:?|√)\s*"#)
+        static let priority = compile(#"(!{1,3})\s*$"#)
+        static let alert = compile(#"\balert\s+(\d{1,4})\s*(minutes?|mins?|m|hours?|hrs?|h|days?|d)\b(?:\s+before)?"#)
+        static let location = compile(#"\s+@\s*(.+)$"#)
+        static let duration = compile(#"\bfor\s+(\d{1,4})\s*(minutes?|mins?|m|hours?|hrs?|h)\b"#)
+        static let repeatInterval = compile(#"\bevery\s+(other|[1-9]\d{0,2})\s+(day|week|month|year)s?\b"#)
+        static let repeatWord = compile(#"\b(daily|weekly|monthly|yearly|every (?:day|week|month|year))\b"#)
+        static let until = compile(#"\buntil\s+(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b"#)
+        static let vacation = compile(
+            #"\b(?:from\s+)?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})\b(?!:)"#
+        )
+        static let multiple = compile(
+            #"\b(?:every\s+)?"# + weekdayPattern + #"s?(?:\s*(?:,\s*(?:and\s+)?|and\s+)"# + weekdayPattern
+                + #"s?)+\b"#)
+        static let relative = compile(#"\b(?:(?:due|by|on)\s+)?(today|tomorrow|tonight|yesterday)\b"#)
+        static let weekday = compile(
+            #"\b(?:(?:on|due|by)\s+)?(?:(next|every)\s+)?(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?(s)?\b"#
+        )
+        static let numeric = compile(#"(?<![\d/])\b(?:(?:due|by|on)\s+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b(?!/)"#)
+        static let iso = compile(#"\b(?:on )?(\d{4})-(\d\d)-(\d\d)\b"#)
+        static let named = compile(
+            #"\b(?:(?:due|by|on) )?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b"#
+        )
+        static let repeatCount = compile(#"\bfor\s+([1-9]\d{0,2})\s+(?:times|occurrences|sessions)\b"#)
+        static let allDay = compile(#"\ball[ -]day\b"#)
+        static let span = compile(
+            #"(?<![\d-])\b(?:(?:from|at)\s+)?([01]?\d|2[0-3])(?::([0-5]\d))?\s*([ap]m)?\s*(?:to|–|-)\s*([01]?\d|2[0-3])(?::([0-5]\d))?\s*([ap]m)?\b"#
+        )
+        static let time = compile(
+            #"\b(?:at\s+|(?=\d{1,2}(?::\d\d|\s*[ap]m)))([01]?\d|2[0-3])(?::([0-5]\d))?(?:\s*([ap]m))?\b"#)
+        static let noon = compile(#"\b(?:at )?noon\b"#)
+        static let place = compile(#"\s+at\s+([^@]+)$"#)
+    }
+
     /// Only resolve an unambiguous writable destination. Leave unmatched text intact.
     static func draft(_ text: String, seed: Entry, sources: [Source], defaultTask: String) -> Entry {
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -36,9 +75,8 @@ enum QuickAdd {
         func restore(_ string: String) -> String {
             literals.reduce(string) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
         }
-        func extract(_ pattern: String) -> [String]? {
-            guard let re = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
-                let match = re.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+        func extract(_ re: NSRegularExpression) -> [String]? {
+            guard let match = re.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
                 let range = Range(match.range, in: line)
             else { return nil }
             let parts = (0..<match.numberOfRanges).map { i in
@@ -47,31 +85,31 @@ enum QuickAdd {
             line.replaceSubrange(range, with: " ")
             return parts
         }
-        if extract(#"^(?:(?:todo|task|reminder|remind me to)\b:?|√)\s*"#) != nil { item.task = true }
-        if item.task, let priority = extract(#"(!{1,3})\s*$"#) {
+        if extract(Pattern.task) != nil { item.task = true }
+        if item.task, let priority = extract(Pattern.priority) {
             item.priority = [1: 9, 2: 5, 3: 1][priority[1].count]
         }
-        if let alert = extract(#"\balert\s+(\d{1,4})\s*(minutes?|mins?|m|hours?|hrs?|h|days?|d)\b(?:\s+before)?"#),
+        if let alert = extract(Pattern.alert),
             let value = Int(alert[1])
         {
             let unit = alert[2].lowercased().prefix(1)
             item.alertMinutes = value * (unit == "d" ? 1440 : unit == "h" ? 60 : 1)
         }
-        if let location = extract(#"\s+@\s*(.+)$"#) {
+        if let location = extract(Pattern.location) {
             item.location = restore(location[1]).trimmingCharacters(in: .whitespaces)
         }
-        if let duration = extract(#"\bfor\s+(\d{1,4})\s*(minutes?|mins?|m|hours?|hrs?|h)\b"#),
+        if let duration = extract(Pattern.duration),
             let value = Int(duration[1])
         {
             item.end = item.start.addingTimeInterval(
                 Double(value) * (duration[2].lowercased().hasPrefix("h") ? 3600 : 60))
         }
         let length = item.end.timeIntervalSince(item.start)
-        if let pattern = extract(#"\bevery\s+(other|[1-9]\d{0,2})\s+(day|week|month|year)s?\b"#) {
+        if let pattern = extract(Pattern.repeatInterval) {
             item.repeatInterval = Int(pattern[1]) ?? 2
             item.frequency =
                 ["day": .daily, "week": .weekly, "month": .monthly, "year": .yearly][pattern[2].lowercased()] ?? .none
-        } else if let repeatWord = extract(#"\b(daily|weekly|monthly|yearly|every (?:day|week|month|year))\b"#) {
+        } else if let repeatWord = extract(Pattern.repeatWord) {
             item.frequency =
                 switch repeatWord[1].lowercased() {
                 case "daily", "every day": .daily
@@ -82,7 +120,6 @@ enum QuickAdd {
         }
         var day = item.start
         let weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
-        let weekdayPattern = #"(?:sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?"#
         let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
         func upcoming(_ month: Int, _ number: Int, since base: Date, year: Int? = nil) -> Date? {
             var fields = DateComponents(year: year ?? c.component(.year, from: base), month: month, day: number)
@@ -92,10 +129,8 @@ enum QuickAdd {
             return fields.isValidDate(in: c) ? c.date(from: fields) : nil
         }
         var through: Date?
-        let until = extract(#"\buntil\s+(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b"#)
-        if let vacation = extract(
-            #"\b(?:from\s+)?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})\b(?!:)"#
-        ) {
+        let until = extract(Pattern.until)
+        if let vacation = extract(Pattern.vacation) {
             if let index = months.firstIndex(of: String(vacation[1].lowercased().prefix(3))),
                 let start = upcoming(index + 1, Int(vacation[2]) ?? 0, since: now),
                 let end = upcoming(
@@ -108,10 +143,7 @@ enum QuickAdd {
             } else {
                 line += " " + vacation[0]
             }
-        } else if let multiple = extract(
-            #"\b(?:every\s+)?"# + weekdayPattern + #"s?(?:\s*(?:,\s*(?:and\s+)?|and\s+)"# + weekdayPattern
-                + #"s?)+\b"#)
-        {
+        } else if let multiple = extract(Pattern.multiple) {
             let names = multiple[0].lowercased().split { !$0.isLetter }
             let chosen = Set(
                 names.compactMap { name in weekdays.firstIndex(of: String(name.prefix(3))).map { $0 + 1 } })
@@ -120,30 +152,25 @@ enum QuickAdd {
             day = c.add(offset, to: now)
             item.frequency = .weekly
             item.extraWeekdays = chosen.subtracting([c.component(.weekday, from: day)])
-        } else if let relative = extract(#"\b(?:(?:due|by|on)\s+)?(today|tomorrow|tonight|yesterday)\b"#) {
+        } else if let relative = extract(Pattern.relative) {
             day = c.add(["yesterday": -1, "tomorrow": 1][relative[1].lowercased()] ?? 0, to: now)
             if relative[1].lowercased() == "tonight" { item.start = c.at(19, on: day) }
-        } else if let weekday = extract(
-            #"\b(?:(?:on|due|by)\s+)?(?:(next|every)\s+)?(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?(s)?\b"#
-        ),
+        } else if let weekday = extract(Pattern.weekday),
             let index = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].firstIndex(of: weekday[2].lowercased())
         {
             let offset = (index + 1 - c.component(.weekday, from: now) + 7) % 7
             day = c.add(offset == 0 && weekday[1].lowercased() == "next" ? 7 : offset, to: now)
             if weekday[1].lowercased() == "every" || !weekday[3].isEmpty { item.frequency = .weekly }
-        } else if let numeric = extract(#"(?<![\d/])\b(?:(?:due|by|on)\s+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b(?!/)"#)
-        {
+        } else if let numeric = extract(Pattern.numeric) {
             if let date = upcoming(Int(numeric[1]) ?? 0, Int(numeric[2]) ?? 0, since: now, year: Int(numeric[3])) {
                 day = date
             } else {
                 line += " " + numeric[0]
             }
-        } else if let iso = extract(#"\b(?:on )?(\d{4})-(\d\d)-(\d\d)\b"#) {
+        } else if let iso = extract(Pattern.iso) {
             let fields = DateComponents(year: Int(iso[1]), month: Int(iso[2]), day: Int(iso[3]))
             if fields.isValidDate(in: c), let date = c.date(from: fields) { day = date } else { line += " " + iso[0] }
-        } else if let named = extract(
-            #"\b(?:(?:due|by|on) )?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b"#
-        ),
+        } else if let named = extract(Pattern.named),
             let month = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
                 .firstIndex(of: String(named[1].lowercased().prefix(3)))
         {
@@ -169,19 +196,16 @@ enum QuickAdd {
                 line += " " + until[0]
             }
         }
-        if item.frequency != .none, let limit = extract(#"\bfor\s+([1-9]\d{0,2})\s+(?:times|occurrences|sessions)\b"#)
-        {
+        if item.frequency != .none, let limit = extract(Pattern.repeatCount) {
             item.repeatCount = Int(limit[1])
             item.repeatUntil = nil
         }
         var rangeEnd: Date?
         var hour = c.component(.hour, from: item.start)
         var minute = c.component(.minute, from: item.start)
-        if extract(#"\ball[ -]day\b"#) != nil {
+        if extract(Pattern.allDay) != nil {
             item.allDay = true
-        } else if let span = extract(
-            #"(?<![\d-])\b(?:(?:from|at)\s+)?([01]?\d|2[0-3])(?::([0-5]\d))?\s*([ap]m)?\s*(?:to|–|-)\s*([01]?\d|2[0-3])(?::([0-5]\d))?\s*([ap]m)?\b"#
-        ) {
+        } else if let span = extract(Pattern.span) {
             func clock(_ digits: String, _ ampm: String) -> Int {
                 let h = Int(digits) ?? 0
                 return ampm.isEmpty ? h : h % 12 + (ampm.lowercased() == "pm" ? 12 : 0)
@@ -196,21 +220,19 @@ enum QuickAdd {
                 rangeEnd = c.at(last, Int(span[5]) ?? 0, on: day)
             }
             item.allDay = false
-        } else if let time = extract(
-            #"\b(?:at\s+|(?=\d{1,2}(?::\d\d|\s*[ap]m)))([01]?\d|2[0-3])(?::([0-5]\d))?(?:\s*([ap]m))?\b"#)
-        {
+        } else if let time = extract(Pattern.time) {
             hour = Int(time[1]) ?? hour
             minute = Int(time[2]) ?? 0
             if !time[3].isEmpty { hour = hour % 12 + (time[3].lowercased() == "pm" ? 12 : 0) }
             item.allDay = false
-        } else if extract(#"\b(?:at )?noon\b"#) != nil {
+        } else if extract(Pattern.noon) != nil {
             hour = 12
             minute = 0
         }
         item.start = item.allDay ? c.startOfDay(for: day) : c.at(hour, minute, on: day)
         item.end = item.allDay ? c.add(1, to: through ?? item.start) : item.start.addingTimeInterval(length)
         if let rangeEnd { item.end = rangeEnd <= item.start ? c.add(1, to: rangeEnd) : rangeEnd }
-        if item.location.isEmpty, let place = extract(#"\s+at\s+([^@]+)$"#) {
+        if item.location.isEmpty, let place = extract(Pattern.place) {
             item.location = restore(place[1]).trimmingCharacters(in: .whitespaces)
         }
         item.title = restore(line.split(whereSeparator: \.isWhitespace).joined(separator: " "))

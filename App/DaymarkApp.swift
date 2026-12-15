@@ -1,7 +1,9 @@
 import EventKit
 import SwiftUI
 
-@main
+#if !DAYMARK_BENCHMARK
+    @main
+#endif
 struct DaymarkApp: App {
     @State private var plan = Planner.shared
 
@@ -26,7 +28,8 @@ struct DaymarkApp: App {
                     Button("New Event") { plan.create() }.keyboardShortcut("n")
                     Button("New Task") { plan.create(task: true) }.keyboardShortcut("k")
                     Button("Calendars…") { plan.showCalendars = true }.keyboardShortcut(",")
-                    Button("Refresh") { Task { await plan.reload(refresh: true) } }.keyboardShortcut("r")
+                    Button("Refresh") { Task { await plan.reload(refresh: true) } }.keyboardShortcut("r").disabled(
+                        plan.loading || plan.refreshing)
                 }
                 CommandGroup(replacing: .printItem) {
                     Button("Print Schedule…") { plan.showPrint = true }.keyboardShortcut("p")
@@ -109,7 +112,7 @@ struct Root: View {
             if value == .active {
                 Task {
                     await plan.refreshFocus()
-                    plan.storeChanged()
+                    await plan.reloadIfNeeded()
                 }
             }
         }
@@ -158,11 +161,12 @@ struct AddButton: View {
     struct Desktop: View {
         @Environment(Planner.self) private var plan
         @FocusState private var find: Bool
-        @State private var windowWidth: CGFloat = 1280
+        @State private var compactWidth = false
+        @State private var compactAgenda = false
         @State private var narrow = false
         private var compactPicker: Bool {
             // Agenda and Tasks add a sixth segment. Leave room for Search.
-            windowWidth < (plan.mode == .agenda || plan.mode == .tasks ? 960 : 870)
+            plan.mode == .agenda || plan.mode == .tasks ? compactAgenda : compactWidth
         }
         var body: some View {
             @Bindable var plan = plan
@@ -220,8 +224,11 @@ struct AddButton: View {
                 .background(
                     GeometryReader { proxy in
                         Color.clear.onChange(of: proxy.size.width, initial: true) { _, width in
-                            windowWidth = width
-                            narrow = width < 870
+                            compactAgenda = width < 960
+                            if compactWidth != (width < 870) {
+                                compactWidth = width < 870
+                                narrow = compactWidth
+                            }
                         }
                     }
                 )
@@ -303,7 +310,7 @@ struct AddButton: View {
                     }.labelStyle(.iconOnly)
                 }.padding()
             }.frame(width: 340, height: 565)
-                .onAppear { Task { await plan.reload() } }
+                .onAppear { Task { await plan.reloadIfNeeded() } }
                 .onChange(of: plan.edit?.id) { _, id in if id != nil { showMain() } }
                 .onChange(of: plan.showCalendars) { _, show in if show { showMain() } }
         }
@@ -370,7 +377,7 @@ struct AddButton: View {
                         Button("Go to Date", systemImage: "calendar") { plan.showDate = true }
                         Button("Refresh All", systemImage: "arrow.clockwise") {
                             Task { await plan.reload(refresh: true) }
-                        }
+                        }.disabled(plan.loading || plan.refreshing)
                         ForEach(plan.library.templates) { item in Button(item.title) { plan.create(template: item) } }
                     } label: {
                         Image(systemName: "line.3.horizontal").frame(width: 42, height: 44)

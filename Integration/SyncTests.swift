@@ -12,6 +12,96 @@
         private let c = Calendar.planner
         private var start: Date { c.at(12, on: c.add(1, to: .now)) }
 
+        @Test func indexInvalidationAndRanges() async throws {
+            let plan = Planner(publishes: false, demo: true)
+            let day = c.startOfDay(for: plan.date)
+            let midnight = c.add(1, to: day)
+            let late = Entry(title: "Late", start: c.at(23, on: day), end: midnight)
+            let trip = Entry(
+                title: "Departure", start: c.at(0, 15, on: midnight),
+                end: c.at(1, on: midnight), travelMinutes: 45)
+            let span = Entry(title: "Conference", start: c.add(-2, to: day), end: midnight, allDay: true)
+            let recurring = Entry(
+                title: "Standup", start: c.at(9, on: day),
+                end: c.at(10, on: day), frequency: .daily)
+            plan.change { $0.items = [late, trip, recurring, span] }
+            let revision = plan.revision
+            plan.change { $0.fahrenheit = true }
+            await withTaskGroup(of: Void.self) { group in
+                for _ in 0..<10 { group.addTask { await plan.reload() } }
+            }
+            #expect(plan.revision == revision)
+            #expect(!plan.loading && plan.lastRead != nil)
+            #expect(plan.items(late.start).first == span)
+            #expect(!plan.items(midnight).contains(late))
+            #expect(plan.busy(from: c.at(23, 45, on: day), until: midnight) == [span, late, trip])
+            #expect(plan.busy(from: midnight, until: trip.end) == [trip])
+            let window = DateInterval(start: day, end: midnight)
+            #expect(plan.widgetLocal(in: window).count == 3)
+            plan.change { $0.items.removeAll { $0.key == late.key } }
+            #expect(plan.widgetLocal(in: window).count == 2)
+            plan.setHidden(trip, hidden: true)
+            #expect(plan.busy(from: midnight, until: trip.end).isEmpty)
+            plan.date = c.add(1, .year, to: day)
+            await plan.reload()
+            #expect(plan.items(plan.date).first?.key == recurring.key)
+            #expect(plan.indexedDays == plan.index.keys.sorted())
+            #expect(plan.widgetLocal(in: window).count == 2)
+        }
+
+        @Test func agendaSearchAndSourceUpdates() async throws {
+            let plan = Planner(publishes: false, demo: true)
+            let source = Source(id: "test", title: "Illustration", account: "Demo", rgb: 1)
+            let entry = Entry(
+                calendar: source.id, title: "Design", start: start, end: start.addingTimeInterval(3600),
+                location: "Studio", notes: "Review sketches")
+            let task = Entry(
+                calendar: "tasks", title: "Review", start: .distantPast, end: .distantPast,
+                task: true, undated: true)
+            plan.change {
+                $0.extra = [source]
+                $0.items = [entry, task]
+            }
+            func search(_ term: String, tasks: Bool = false) async throws -> AgendaSearch.Results {
+                try await AgendaSearch(term: term, tasks: tasks, revision: plan.revision)
+                    .run(entries: plan.visible, sources: plan.sourcesByID, calendar: c)
+            }
+            for term in ["design", "STUDIO", "illustration", "sketches"] {
+                let hits = try await search(term)
+                #expect(hits.groups[c.startOfDay(for: start)] == [entry])
+            }
+            let hits = try await search("review", tasks: true)
+            #expect(hits.days.isEmpty && hits.undated == [task])
+            plan.change {
+                $0.extra[0].title = "Planning"
+                $0.extra[0].rgb = 2
+            }
+            #expect(plan.source(entry).rgb == 2)
+            #expect(try await search("illustration").days.isEmpty)
+            plan.change { $0.hidden.insert(source.id) }
+            #expect(try await search("design").days.isEmpty)
+            let request = AgendaSearch(term: "Review", tasks: false, revision: plan.revision)
+            let work = Task {
+                try await request.run(entries: plan.visible, sources: plan.sourcesByID, calendar: c)
+            }
+            work.cancel()
+            do {
+                _ = try await work.value
+                Issue.record("Cancelled search returned results")
+            } catch is CancellationError {}
+        }
+
+        @Test func overviewDateTargets() {
+            let dates = c.grid(start, fixed: true)
+            let size = CGSize(width: 350, height: 180)
+            for i in dates.indices {
+                let point = CGPoint(x: 25 + i % 7 * 50, y: 15 + i / 7 * 30)
+                #expect(MiniGrid.day(at: point, size: size, dates: dates, rtl: false) == dates[i])
+                #expect(MiniGrid.day(at: point, size: size, dates: dates, rtl: true) == dates[i / 7 * 7 + 6 - i % 7])
+            }
+            #expect(MiniGrid.day(at: CGPoint(x: 350, y: 180), size: size, dates: dates, rtl: false) == nil)
+        }
+
         @Test func recurringTaskCheckbox() async throws {
             let plan = Planner(publishes: false, demo: true)
             let series = Entry(

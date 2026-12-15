@@ -20,7 +20,9 @@ struct Openings: View {
     private func ranges(_ day: Date) -> [DateInterval] {
         let hours = DateInterval(start: plan.c.at(from, on: day), end: plan.c.at(until, on: day))
         let minute = Date(timeIntervalSince1970: ceil(Date.now.timeIntervalSince1970 / 900) * 900)
-        return Availability.openings(in: hours, entries: plan.visible, minimum: Double(length * 60), after: minute)
+        return Availability.openings(
+            in: hours, entries: plan.busy(from: hours.start, until: hours.end), minimum: Double(length * 60),
+            after: minute)
     }
     var body: some View {
         NavigationStack {

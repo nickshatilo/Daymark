@@ -83,9 +83,7 @@ struct SchedulingPages: View {
     }
     private func conflict(_ slot: ProposedSlot) -> Bool {
         !plan.range.contains(slot.date) || plan.loading || slot.date <= Date.now
-            || plan.visible.contains {
-                !$0.task && $0.free != true && $0.declined != true && $0.departure < slot.finish && $0.end > slot.date
-            }
+            || !plan.busy(from: slot.date, until: slot.finish).isEmpty
     }
     var body: some View {
         Form {

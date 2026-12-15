@@ -224,13 +224,25 @@ struct Meeting: Equatable {
 }
 
 extension Entry {
-    private var links: [URL] {
-        [url, location, notes].flatMap { field in
-            field.matches(of: #/https?://[^\s<>"]+/#).compactMap { match in
-                let text = String(match.output).trimmingCharacters(in: CharacterSet(charactersIn: ".,)>]"))
-                return URL(string: text.replacingOccurrences(of: "&amp;", with: "&"))
+    private static let linkPattern = try! NSRegularExpression(pattern: #"https?://[^\s<>"]+"#)
+
+    // Stop at the first conference link, keeping the first ordinary link as fallback.
+    var resolvedLinks: (meeting: Meeting?, first: URL?) {
+        var first: URL?
+        for field in [url, location, notes] where field.contains("http") {
+            var rest = field.startIndex..<field.endIndex
+            while let match = Self.linkPattern.firstMatch(in: field, range: NSRange(rest, in: field)),
+                let range = Range(match.range, in: field)
+            {
+                rest = range.upperBound..<field.endIndex
+                let text = String(field[range]).trimmingCharacters(in: CharacterSet(charactersIn: ".,)>]"))
+                guard let link = URL(string: text.replacingOccurrences(of: "&amp;", with: "&")) else { continue }
+                if first == nil { first = link }
+                if task || allDay { return (nil, first) }
+                if let meeting = Meeting(link) { return (meeting, first) }
             }
         }
+        return (nil, first)
     }
     mutating func addJitsiLink() {
         guard url.isEmpty, meeting == nil, !task, !allDay else { return }
@@ -238,15 +250,21 @@ extension Entry {
     }
     var meeting: Meeting? {
         guard !task, !allDay else { return nil }
-        return links.lazy.compactMap(Meeting.init).first
+        return resolvedLinks.meeting
     }
-    var link: URL? { meeting?.url ?? links.first }
+    var link: URL? {
+        let links = resolvedLinks
+        return links.meeting?.url ?? links.first
+    }
     func canTrack(at now: Date) -> Bool {
         !task && !allDay && !done && declined != true && start <= now.addingTimeInterval(7 * 3600) && end > now
     }
 
+    func withinJoinWindow(at now: Date) -> Bool {
+        declined != true && start <= now.addingTimeInterval(600) && end > now
+    }
     func canJoin(at now: Date) -> Bool {
-        declined != true && start <= now.addingTimeInterval(600) && end > now && meeting != nil
+        withinJoinWindow(at: now) && meeting != nil
     }
 }
 
@@ -320,5 +338,25 @@ extension Entry {
             guard item.task else { return false }
             return item.done || item.frequency == .none || seen.insert(item.key).inserted
         }
+    }
+}
+
+/// Scoped to a single import or export. No mutable formatter crosses tasks.
+final class BatchDateFormatters {
+    private struct Key: Hashable {
+        let format: String
+        let zone: TimeZone
+    }
+    private var cache = [Key: DateFormatter]()
+
+    func formatter(_ format: String, zone: TimeZone) -> DateFormatter {
+        let key = Key(format: format, zone: zone)
+        if let existing = cache[key] { return existing }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone
+        formatter.dateFormat = format
+        cache[key] = formatter
+        return formatter
     }
 }

@@ -32,6 +32,13 @@ struct TodoistClient: Sendable {
         let is_archived: Bool?
         let is_deleted: Bool?
     }
+    final class Dates {
+        let local = BatchDateFormatters()
+        let iso = ISO8601DateFormatter()
+        let precise = ISO8601DateFormatter()
+        init() { precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds] }
+    }
+
     struct TaskRecord: Decodable {
         struct Due: Decodable {
             let date: String
@@ -45,20 +52,14 @@ struct TodoistClient: Sendable {
         let checked: Bool?
         let is_deleted: Bool?
         let due: Due?
-        func entry() throws -> Entry {
+        func entry(dates: Dates = Dates()) throws -> Entry {
             let allDay = due?.date.count == 10
             var start = Date.distantPast
             if let due {
-                let formatter = DateFormatter()
-                formatter.locale = Locale(identifier: "en_US_POSIX")
-                formatter.timeZone = allDay ? .current : due.timezone.flatMap(TimeZone.init(identifier:)) ?? .current
-                formatter.dateFormat = allDay ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm:ss"
-                let iso = ISO8601DateFormatter()
-                let precise = ISO8601DateFormatter()
-                precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-                guard
-                    let date = iso.date(from: due.date) ?? precise.date(from: due.date)
-                        ?? formatter.date(from: due.date)
+                let zone = allDay ? TimeZone.current : due.timezone.flatMap(TimeZone.init(identifier:)) ?? .current
+                let format = allDay ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm:ss"
+                let absolute = allDay ? nil : dates.iso.date(from: due.date) ?? dates.precise.date(from: due.date)
+                guard let date = absolute ?? dates.local.formatter(format, zone: zone).date(from: due.date)
                 else { throw TodoistError.invalid }
                 start = date
             }
@@ -115,8 +116,9 @@ struct TodoistClient: Sendable {
                 task: true, synchronized: true)
         }
         let ids = Set(sources.map(\.id))
+        let dates = Dates()
         let items = try tasks.filter { $0.checked != true && $0.is_deleted != true }
-            .map { try $0.entry() }.filter { ids.contains($0.calendar) }
+            .map { try $0.entry(dates: dates) }.filter { ids.contains($0.calendar) }
         return (sources, items)
     }
 

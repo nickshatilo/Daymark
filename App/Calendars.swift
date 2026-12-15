@@ -15,6 +15,7 @@ struct SetPicker: View {
             Button("Print Schedule…", systemImage: "printer") { plan.showPrint = true }
             Button("Go to Date…", systemImage: "calendar") { plan.showDate = true }
             Button("Refresh All", systemImage: "arrow.clockwise") { Task { await plan.reload(refresh: true) } }
+                .disabled(plan.loading || plan.refreshing)
             Button("Manage Calendars…", systemImage: "slider.horizontal.3") { plan.showCalendars = true }
         } label: {
             Text(plan.selectionName).lineLimit(1)
@@ -45,9 +46,12 @@ struct Calendars: View {
                         NavigationLink("Calendar Mirroring") { Mirroring() }
                         accessButton(tasks: false)
                         accessButton(tasks: true)
-                        Button("Refresh Accounts", systemImage: "arrow.clockwise") {
+                        Button(
+                            plan.loading || plan.refreshing ? "Refreshing…" : "Refresh Accounts",
+                            systemImage: "arrow.clockwise"
+                        ) {
                             Task { await plan.reload(refresh: true) }
-                        }
+                        }.disabled(plan.loading || plan.refreshing)
                     } header: {
                         Text("Accounts")
                     } footer: {

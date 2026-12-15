@@ -11,6 +11,8 @@
         private var pending: ([Entry], Int?, Bool)?
         private var worker: Task<Void, Never>?
 
+        var needsUpdate: Bool { tracking != nil || worker != nil || !Session.activities.isEmpty }
+
         func toggle(_ entry: Entry, hidden: Bool) async {
             if tracking == entry.id {
                 stopped = entry.id
