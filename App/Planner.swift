@@ -491,7 +491,10 @@ final class Planner {
         Task {
             var copy = item
             copy.done.toggle()
-            do { try await save(copy, replacing: item) } catch { problem = error.localizedDescription }
+            let parent = !item.remote && item.frequency != .none ? library.items.first { $0.key == item.key } : nil
+            do { try await save(copy, replacing: item, localSeries: parent) } catch {
+                problem = error.localizedDescription
+            }
         }
     }
 }

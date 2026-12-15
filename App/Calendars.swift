@@ -226,7 +226,9 @@ struct Calendars: View {
                 if !done.isEmpty {
                     Section("Completed on this device") {
                         ForEach(done) { task in
-                            Button("Reopen \(task.title)") {
+                            let due =
+                                task.undated ? "" : " · " + task.start.formatted(date: .abbreviated, time: .omitted)
+                            Button("Reopen " + task.title + due) {
                                 plan.change { lib in
                                     if let i = lib.items.firstIndex(of: task) { lib.items[i].done = false }
                                 }

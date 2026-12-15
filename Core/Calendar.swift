@@ -269,7 +269,7 @@ extension Entry {
     /// Detach one saved occurrence, or remove this and all later instances.
     /// Keep COUNT anchored to the original series even after excluding a date.
     func replacingOccurrence(_ original: Entry, with replacement: Entry?, deleteFuture: Bool = false) -> [Entry]? {
-        guard !remote, !task, frequency != .none, original.key == key,
+        guard !remote, frequency != .none, original.key == key,
             !deleteFuture || replacement == nil,
             occurrences(in: DateInterval(start: original.start, duration: 1)).contains(original)
         else { return nil }
@@ -283,7 +283,11 @@ extension Entry {
             parent.excludedStarts = (excludedStarts ?? []).union([original.start])
         }
         var result = parent.repeatCount == 1 ? [] : [parent]
-        if let replacement { result.append(replacement.singleCopy()) }
+        if let replacement {
+            var detached = replacement.singleCopy()
+            detached.done = replacement.task && replacement.done
+            result.append(detached)
+        }
         return result
     }
 
@@ -304,5 +308,17 @@ extension Entry {
         copy.excludedStarts = nil
         copy.repeatCount = nil
         return copy
+    }
+}
+
+extension Entry {
+    /// Date views show every occurrence. Keep long series from crowding
+    /// the task list and incomplete-task queries with hundreds of rows.
+    static func outstandingTasks(_ ordered: [Entry]) -> [Entry] {
+        var seen = Set<String>()
+        return ordered.filter { item in
+            guard item.task else { return false }
+            return item.done || item.frequency == .none || seen.insert(item.key).inserted
+        }
     }
 }

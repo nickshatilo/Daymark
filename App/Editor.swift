@@ -84,14 +84,14 @@ struct Editor: View {
                                     item = all ? parent : edit.item
                                 })
                         ) {
-                            Text("Only this event").tag(false)
+                            Text(item.task ? "Only this task" : "Only this event").tag(false)
                             Text("Entire series").tag(true)
                         }.disabled(item != (entireLocalSeries ? parent : edit.item) || saving)
                     } footer: {
                         Text(
                             entireLocalSeries
-                                ? "Editing the series from its first date. Previously detached events stay separate."
-                                : "Saving creates a separate event on this date. Switch scope before making changes.")
+                                ? "Editing the series from its first date. Previously detached items stay separate."
+                                : "Saving creates a separate item on this date. Switch scope before making changes.")
                     }
                 }
                 if let original = edit.original {
@@ -172,7 +172,11 @@ struct Editor: View {
                     Section {
                         if item.task {
                             if !item.isTodoist {
-                                Toggle("Completed", isOn: $item.done)
+                                if oneLocalOccurrence || item.frequency == .none || !plan.source(item).local {
+                                    Toggle("Completed", isOn: $item.done)
+                                } else {
+                                    Text("Complete each occurrence from the task list.").font(.caption)
+                                }
                             } else {
                                 Text(
                                     "Complete tasks in the task list. Manage reminders and repeating dates in Todoist."
@@ -262,13 +266,16 @@ struct Editor: View {
                         "Delete \(item.title)?", isPresented: $confirmDelete, titleVisibility: .visible
                     ) {
                         if series || oneLocalOccurrence {
-                            Button("Delete This and Future Events", role: .destructive) {
+                            Button(
+                                item.task ? "Delete This and Future Tasks" : "Delete This and Future Events",
+                                role: .destructive
+                            ) {
                                 commit(delete: true, future: true)
                             }
                         }
                         Button(
                             series || oneLocalOccurrence
-                                ? "Delete Only This Event"
+                                ? (item.task ? "Delete Only This Task" : "Delete Only This Event")
                                 : edit.localSeries != nil ? "Delete Entire Series" : "Delete", role: .destructive
                         ) {
                             commit(delete: true)
@@ -354,12 +361,7 @@ struct Editor: View {
         if oneLocalOccurrence || (item.isTodoist && item.frequency == .none) {
             EmptyView()
         } else if new || !item.remote {
-            if !item.task || !plan.source(item).local {
-                RepeatOptions(item: $item)
-                if !new && edit.item.frequency != .none {
-                    Text("Changes apply to the entire local series, starting on the date above.").font(.caption)
-                }
-            }
+            RepeatOptions(item: $item)
         } else if item.recurring {
             Text(item.task ? "Repeating reminder" : "Choose which occurrences to update when saving.").font(.caption)
         }
@@ -386,7 +388,10 @@ struct Editor: View {
         let original = entireLocalSeries ? edit.localSeries : edit.original
         var value = delete ? (original ?? edit.item) : item
         if value.frequency == .none { value.excludedStarts = nil }
-        if !value.task { value.priority = nil }
+        if !value.task {
+            value.priority = nil
+            value.done = false
+        }
         if value.isTodoist && !delete {
             if (value.priority ?? 0) != 0 {
                 error = "Choose a reminder list or remove the quick-entry priority for Todoist."
@@ -402,7 +407,7 @@ struct Editor: View {
         }
         if plan.source(value).local {
             if value.allDay || value.task { value.travelMinutes = nil }
-            if value.task { value.frequency = .none }
+            if value.task && value.frequency != .none && !oneLocalOccurrence { value.done = false }
         }
         if value.task && !value.undated { value.end = value.start.addingTimeInterval(1800) }
         Task {

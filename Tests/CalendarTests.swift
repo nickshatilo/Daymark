@@ -252,3 +252,26 @@ extension CalendarTests {
         #expect(ICalendar.decode(invalid, calendar: "feed").skipped == 1)
     }
 }
+
+extension CalendarTests {
+    @Test func taskCompletionDetachesOnlyOneDay() throws {
+        var task = parse("reminder Read daily at 10am for 3 times!")
+        task.calendar = "tasks"
+        task.alertMinutes = 0
+        task.files = [Attachment(name: "Book.pdf", size: 12)]
+        let span = DateInterval(start: date(2026, 12, 14), end: date(2027, 1, 1))
+        let occurrences = task.occurrences(in: span, using: c)
+        let first = try #require(occurrences.first)
+        #expect(Entry.outstandingTasks(occurrences) == [first])
+        var done = first
+        done.done = true
+        let changed = try #require(task.replacingOccurrence(first, with: done))
+        let detached = try #require(changed.last)
+        #expect(detached.done && detached.frequency == .none && detached.priority == 9)
+        #expect(detached.files == task.files && detached.key != task.key)
+        let remaining = changed.flatMap { $0.occurrences(in: span, using: c) }.filter { !$0.done }
+        #expect(remaining.count == 2)
+        #expect(Entry.outstandingTasks(remaining).first?.start == date(2026, 12, 15, 10))
+        #expect(LocalAlert.upcoming(changed, muted: [], now: span.start, calendar: c).count == 2)
+    }
+}

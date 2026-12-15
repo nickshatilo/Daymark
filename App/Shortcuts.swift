@@ -152,7 +152,7 @@ struct FindSchedule: AppIntent {
             entries = plan.visible.filter {
                 $0.task && !$0.done && !$0.undated && $0.start < ($0.allDay ? plan.date : start)
             }
-        case .tasks: entries = plan.visible.filter { $0.task && !$0.done }
+        case .tasks: entries = Entry.outstandingTasks(plan.visible).filter { !$0.done }
         case .next:
             entries = Array(plan.visible.lazy.filter { !$0.done && !$0.undated && $0.start >= start }.prefix(1))
         }

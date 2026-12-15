@@ -12,6 +12,28 @@
         private let c = Calendar.planner
         private var start: Date { c.at(12, on: c.add(1, to: .now)) }
 
+        @Test func recurringTaskCheckbox() async throws {
+            let plan = Planner(publishes: false, demo: true)
+            let series = Entry(
+                calendar: "tasks", title: "Water plants", start: start,
+                end: start.addingTimeInterval(1800), task: true, frequency: .daily, repeatCount: 3)
+            try await plan.save(series, replacing: nil)
+            let item = try #require(plan.items(start).first { $0.key == series.key })
+            plan.complete(item)
+            for _ in 0..<50 {
+                if plan.library.items.contains(where: { $0.title == series.title && $0.done }) { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            let remaining = plan.visible.filter { $0.key == series.key }
+            #expect(remaining.count == 2 && remaining.first?.start == c.add(1, to: start))
+            let done = try #require(plan.library.items.first { $0.title == series.title && $0.done })
+            #expect(done.frequency == .none && done.start == start)
+            var reopened = done
+            reopened.done = false
+            try await plan.save(reopened, replacing: done)
+            #expect(plan.visible.filter { $0.title == series.title }.count == 3)
+        }
+
         @Test func localOccurrenceEditAndStaleDraft() async throws {
             let plan = Planner(publishes: false, demo: true)
             let parent = Entry(

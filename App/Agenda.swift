@@ -117,7 +117,8 @@ struct Agenda: View {
     var searching = false
     private var matches: [Entry] {
         let term = plan.query.trimmingCharacters(in: .whitespaces)
-        return plan.visible.filter { entry in
+        let entries = tasks && term.isEmpty ? Entry.outstandingTasks(plan.visible) : plan.visible
+        return entries.filter { entry in
             (!tasks || entry.task)
                 && (term.isEmpty
                     || [entry.title, entry.notes, entry.location, plan.source(entry).title]
